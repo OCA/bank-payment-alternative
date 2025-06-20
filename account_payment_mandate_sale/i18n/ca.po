@@ -16,8 +16,8 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 "X-Generator: Weblate 4.3.2\n"
 
-#. module: account_banking_mandate_sale
-#: model:ir.model.fields,help:account_banking_mandate_sale.field_sale_order__mandate_required
+#. module: account_payment_mandate_sale
+#: model:ir.model.fields,help:account_payment_mandate_sale.field_sale_order__mandate_required
 msgid ""
 "Activate this option if this payment method requires your customer to sign a "
 "direct debit mandate with your company."
@@ -25,23 +25,23 @@ msgstr ""
 "Activeu aquesta opció si aquest mètode de pagament requereix que el client "
 "signi un mandat amb la vostra empresa."
 
-#. module: account_banking_mandate_sale
-#: model:ir.model.fields,field_description:account_banking_mandate_sale.field_sale_order__mandate_id
+#. module: account_payment_mandate_sale
+#: model:ir.model.fields,field_description:account_payment_mandate_sale.field_sale_order__mandate_id
 msgid "Direct Debit Mandate"
 msgstr "Mandat de càrrec directe"
 
-#. module: account_banking_mandate_sale
-#: model:ir.model.fields,field_description:account_banking_mandate_sale.field_sale_order__commercial_invoice_partner_id
+#. module: account_payment_mandate_sale
+#: model:ir.model.fields,field_description:account_payment_mandate_sale.field_sale_order__commercial_invoice_partner_id
 msgid "Invoicing Commercial Entity"
 msgstr ""
 
-#. module: account_banking_mandate_sale
-#: model:ir.model.fields,field_description:account_banking_mandate_sale.field_sale_order__mandate_required
+#. module: account_payment_mandate_sale
+#: model:ir.model.fields,field_description:account_payment_mandate_sale.field_sale_order__mandate_required
 msgid "Mandate Required"
 msgstr "Es requereix mandat"
 
-#. module: account_banking_mandate_sale
-#: model:ir.model,name:account_banking_mandate_sale.model_sale_order
+#. module: account_payment_mandate_sale
+#: model:ir.model,name:account_payment_mandate_sale.model_sale_order
 msgid "Sales Order"
 msgstr "Comanda de venda"
 
