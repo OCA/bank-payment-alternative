@@ -2,12 +2,12 @@
 # @author: Alexis de Lattre <alexis.delattre@akretion.com>
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
 
-import re
+
+from stdnum.bic import is_valid as bic_is_valid
 
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
-BIC_REGEX = re.compile(r"[A-Z]{6}[A-Z2-9][A-NP-Z0-9]([A-Z0-9]{3})?$")
 SCRAMBLE_CHAR = "*"
 
 
@@ -19,25 +19,13 @@ class ResPartnerBank(models.Model):
     @api.constrains("bank_bic")
     def _check_bic_length(self):
         for rec in self:
-            if rec.bank_bic:
-                if len(rec.bank_bic) not in (8, 11):
-                    raise ValidationError(
-                        self.env._(
-                            "A valid BIC contains 8 or 11 characters. BIC '%(bic)s' "
-                            "contains %(num)d characters, so it is not valid.",
-                            bic=rec.bank_bic,
-                            num=len(rec.bank_bic),
-                        )
+            if rec.bank_bic and not bic_is_valid(rec.bank_bic):
+                raise ValidationError(
+                    self.env._(
+                        "BIC '%(bic)s' is not valid.",
+                        bic=rec.bank_bic,
                     )
-                if not BIC_REGEX.match(rec.bank_bic):
-                    raise ValidationError(
-                        self.env._(
-                            "BIC '%(bic)s' doesn't respect the standard "
-                            "pattern '{pattern}'.",
-                            bic=rec.bank_bic,
-                            pattern=BIC_REGEX.pattern,
-                        )
-                    )
+                )
 
     def _do_scramble(
         self, letter, position_from_start, position_from_end, first_n, last_n
