@@ -9,7 +9,7 @@
         <field name="street">115 rue de Sèvres</field>
         <field name="zip">75007</field>
         <field name="city">Paris</field>
-        <field name="country" ref="base.fr" />
+        <field name="country_id" ref="base.fr" />
     </record>
     <record id="main_company_iban2" model="res.partner.bank">
         <field name="account_number">FR20 1242 1242 1242 1242 1242 124</field>
@@ -20,7 +20,7 @@
         <field name="street">1 avenue du Roi Fabien 1er</field>
         <field name="zip">75008</field>
         <field name="city">Paris</field>
-        <field name="country" ref="base.fr" />
+        <field name="country_id" ref="base.fr" />
     </record>
     <record id="res_partner_12_iban" model="res.partner.bank">
         <field name="account_number">FR66 1212 1212 1212 1212 1212 121</field>
@@ -31,7 +31,7 @@
         <field name="street">20 bis rue La Fayette</field>
         <field name="zip">75009</field>
         <field name="city">Paris</field>
-        <field name="country" ref="base.fr" />
+        <field name="country_id" ref="base.fr" />
     </record>
     <record id="res_partner_2_iban" model="res.partner.bank">
         <field name="account_number">BE96 9988 7766 5544</field>
@@ -40,6 +40,6 @@
         <field name="bank_name">BNP Paribas Fortis Charleroi</field>
         <field name="bank_bic">GEBABEBB03A</field>
         <field name="city">Charleroi</field>
-        <field name="country" ref="base.be" />
+        <field name="country_id" ref="base.be" />
     </record>
 </odoo>
