@@ -135,9 +135,11 @@ class AccountPaymentOrder(models.Model):
                     if mandate in all_mandates:
                         continue
                     all_mandates |= mandate
-                    if mandate.type == "oneoff":
-                        to_expire_mandates |= mandate
-                    elif mandate.type == "recurrent" and mandate.state == "final":
+                    if (
+                        mandate.type == "oneoff"
+                        or mandate.type == "recurrent"
+                        and mandate.state == "final"
+                    ):
                         to_expire_mandates |= mandate
                 # We use order.date_generated and not today because users often
                 # forget to do generated2uploaded after successful upload
