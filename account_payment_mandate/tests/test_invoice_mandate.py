@@ -44,18 +44,13 @@ class TestInvoiceMandate(AccountTestInvoicingCommon):
             }
         )
         cls.partner = cls.env["res.partner"].create({"name": "Peter with ACME Bank"})
-        cls.acme_bank = cls.env["res.bank"].create(
-            {
-                "name": "ACME Bank",
-                "bic": "GEBABEBB03B",
-            }
-        )
 
         bank_account = cls.env["res.partner.bank"].create(
             {
-                "acc_number": "FR92 1234 5678 9012 4469 5309 A98",
+                "account_number": "FR92 1234 5678 9012 4469 5309 A98",
                 "partner_id": cls.partner.id,
-                "bank_id": cls.acme_bank.id,
+                "bank_name": "ACME Bank",
+                "bank_bic": "GEBABEBB03B",
                 "company_id": cls.company.id,
             }
         )
@@ -141,9 +136,10 @@ class TestInvoiceMandate(AccountTestInvoicingCommon):
         ).property_inbound_payment_method_line_id = self.mode_inbound_acme
         bank_account = self.env["res.partner.bank"].create(
             {
-                "acc_number": "FR63 1234 5678 9012 4744 7548 A98",
+                "account_number": "FR63 1234 5678 9012 4744 7548 A98",
                 "partner_id": partner_2.id,
-                "bank_id": self.acme_bank.id,
+                "bank_name": "ACME Bank",
+                "bank_bic": "GEBABEBB03B",
                 "company_id": self.company_2.id,
             }
         )
@@ -193,9 +189,10 @@ class TestInvoiceMandate(AccountTestInvoicingCommon):
         ).property_inbound_payment_method_line_id = self.mode_inbound_acme
         bank_account = self.env["res.partner.bank"].create(
             {
-                "acc_number": "FR48 1234 5678 9012 5781 5617 A98",
+                "account_number": "FR48 1234 5678 9012 5781 5617 A98",
                 "partner_id": partner_2.id,
-                "bank_id": self.acme_bank.id,
+                "bank_name": "ACME Bank",
+                "bank_bic": "GEBABEBB03B",
                 "company_id": self.company.id,
             }
         )

@@ -7,7 +7,7 @@
 {
     "name": "Account Payment Mandate",
     "summary": "Add support for banking mandates used in direct debits",
-    "version": "19.0.1.0.0",
+    "version": "20.0.1.0.0",
     "development_status": "Mature",
     "license": "AGPL-3",
     "author": "Compassion CH, "
@@ -29,8 +29,7 @@
         "views/res_partner_bank.xml",
         "views/res_partner.xml",
         "data/mandate_reference_sequence.xml",
-        "security/mandate_security.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
     ],
     "installable": True,
 }

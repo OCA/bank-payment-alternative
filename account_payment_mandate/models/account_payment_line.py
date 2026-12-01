@@ -66,9 +66,9 @@ class AccountPaymentLine(models.Model):
                         "(this mandate is attached to the bank account "
                         "'%(mandate_bank_account)s').",
                         line_number=pline.name,
-                        line_bank_account=pline.partner_bank_id.acc_number,
+                        line_bank_account=pline.partner_bank_id.account_number,
                         mandate_ref=pline.mandate_id.display_name,
-                        mandate_bank_account=pline.mandate_id.partner_bank_id.acc_number,
+                        mandate_bank_account=pline.mandate_id.partner_bank_id.account_number,
                     )
                 )
 

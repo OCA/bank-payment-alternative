@@ -10,7 +10,7 @@ class ResPartner(models.Model):
     _inherit = "res.partner"
 
     mandate_count = fields.Integer(
-        compute="_compute_mandate_count", string="Number of Mandates", readonly=True
+        compute="_compute_mandate_count", string="Number of Mandates"
     )
     valid_mandate_id = fields.Many2one(
         comodel_name="account.banking.mandate",

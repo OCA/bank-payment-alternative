@@ -45,7 +45,7 @@ class TestMandate(AccountTestInvoicingCommon):
         )
         cls.bank_account = cls.env["res.partner.bank"].create(
             {
-                "acc_number": "FR86 1234 5678 9012 1857 3900 A98",
+                "account_number": "FR86 1234 5678 9012 1857 3900 A98",
                 "partner_id": cls.partner.id,
                 "company_id": cls.company.id,
             }
@@ -63,7 +63,7 @@ class TestMandate(AccountTestInvoicingCommon):
         )
         cls.other_bank_account = cls.env["res.partner.bank"].create(
             {
-                "acc_number": "FR55 1234 5678 9012 2683 2930 A98",
+                "account_number": "FR55 1234 5678 9012 2683 2930 A98",
                 "partner_id": cls.other_partner.id,
             }
         )
@@ -111,7 +111,7 @@ class TestMandate(AccountTestInvoicingCommon):
     def test_constrains_03(self):
         bank_account_2 = self.env["res.partner.bank"].create(
             {
-                "acc_number": "FR74 1234 5678 9012 9308 8548 A98",
+                "account_number": "FR74 1234 5678 9012 9308 8548 A98",
                 "company_id": self.company_2.id,
                 "partner_id": self.company_2.partner_id.id,
             }
@@ -129,7 +129,7 @@ class TestMandate(AccountTestInvoicingCommon):
         )
         bank_account = self.env["res.partner.bank"].create(
             {
-                "acc_number": "FR98 1234 5678 9012 8015 7721 A98",
+                "account_number": "FR98 1234 5678 9012 8015 7721 A98",
                 "company_id": self.company_2.id,
                 "partner_id": self.company_2.partner_id.id,
             }

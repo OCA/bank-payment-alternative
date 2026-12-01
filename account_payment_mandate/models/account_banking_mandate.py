@@ -7,6 +7,7 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Domain
+from odoo.tools.misc import format_date
 
 
 class AccountBankingMandate(models.Model):
@@ -111,9 +112,9 @@ class AccountBankingMandate(models.Model):
         state2label = dict(self.fields_get("state", "selection")["state"]["selection"])
         for mandate in self:
             name = mandate.unique_mandate_reference
-            acc_number = mandate.partner_bank_id.sanitized_acc_number
-            if acc_number:
-                name = f"{name} [...{acc_number[-4:]}]"
+            account_number = mandate.partner_bank_id.sanitized_account_number
+            if account_number:
+                name = f"{name} [...{account_number[-4:]}]"
             if mandate.state != "valid":
                 name = f"{name} ({state2label[mandate.state]})"
             mandate.display_name = name
@@ -131,13 +132,11 @@ class AccountBankingMandate(models.Model):
 
     def show_payment_lines(self):
         self.ensure_one()
-        return {
-            "name": self.env._("Payment lines"),
-            "type": "ir.actions.act_window",
-            "view_mode": "list,form",
-            "res_model": "account.payment.line",
-            "domain": [("mandate_id", "=", self.id)],
-        }
+        action = self.env["ir.actions.actions"]._for_xml_id(
+            "account_payment_batch_oca.account_payment_line_action"
+        )
+        action["domain"] = [("mandate_id", "=", self.id)]
+        return action
 
     @api.constrains("signature_date", "last_debit_date")
     def _check_dates(self):
@@ -146,8 +145,10 @@ class AccountBankingMandate(models.Model):
             if mandate.signature_date and mandate.signature_date > today:
                 raise ValidationError(
                     self.env._(
-                        "The date of signature of mandate '%s' is in the future!",
-                        mandate.display_name,
+                        "The date of signature (%(signature_date)s) "
+                        "of mandate '%(mandate)s' is in the future!",
+                        mandate=mandate.display_name,
+                        signature_date=format_date(self.env, mandate.signature_date),
                     )
                 )
             if (
@@ -157,9 +158,12 @@ class AccountBankingMandate(models.Model):
             ):
                 raise ValidationError(
                     self.env._(
-                        "The mandate '%s' can't have a date of last debit "
-                        "before the date of signature.",
-                        mandate.display_name,
+                        "The mandate '%(mandate)s' can't have a date of last debit "
+                        "(%(last_debit_date)s) before the date of "
+                        "signature (%(signature_date)s).",
+                        mandate=mandate.display_name,
+                        last_debit_date=format_date(self.env, mandate.last_debit_date),
+                        signature_date=format_date(self.env, mandate.signature_date),
                     )
                 )
 
