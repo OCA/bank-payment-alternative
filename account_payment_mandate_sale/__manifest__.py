@@ -3,7 +3,7 @@
 
 {
     "name": "Account Payment Mandate Sale",
-    "version": "19.0.1.0.0",
+    "version": "20.0.1.0.0",
     "category": "Banking addons",
     "license": "AGPL-3",
     "summary": "Adds mandates on sale orders",
@@ -13,6 +13,7 @@
     "depends": [
         "account_payment_base_oca_sale",
         "account_payment_mandate",
+        "sale_commercial_partner",
     ],
     "data": ["views/sale_order.xml"],
     "installable": True,

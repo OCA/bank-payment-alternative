@@ -7,11 +7,6 @@ from odoo import api, fields, models
 class SaleOrder(models.Model):
     _inherit = "sale.order"
 
-    commercial_invoice_partner_id = fields.Many2one(
-        related="partner_invoice_id.commercial_partner_id",
-        string="Invoicing Commercial Entity",
-        store=True,
-    )
     mandate_id = fields.Many2one(
         "account.banking.mandate",
         compute="_compute_mandate_id",
@@ -21,7 +16,9 @@ class SaleOrder(models.Model):
         readonly=False,
         store=True,
         tracking=True,
-        domain="[('partner_id', '=', commercial_invoice_partner_id), "
+        # field 'commercial_partner_invoice_id' is defined in the
+        # module sale_commercial_partner from OCA/sale-workflow
+        domain="[('partner_id', '=', commercial_partner_invoice_id), "
         "('state', 'in', ('draft', 'valid', 'final')), "
         "('company_id', '=', company_id)]",
     )
@@ -50,3 +47,8 @@ class SaleOrder(models.Model):
                 ).partner_invoice_id.valid_mandate_id
             else:
                 order.mandate_id = False
+
+    def _get_invoice_grouping_keys(self) -> list:
+        keys = super()._get_invoice_grouping_keys()
+        keys.append("mandate_id")
+        return keys
