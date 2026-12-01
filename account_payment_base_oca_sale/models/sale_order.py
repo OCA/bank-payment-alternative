@@ -10,8 +10,7 @@ class SaleOrder(models.Model):
 
     # Inherit native field to add selectable=True in domain
     preferred_payment_method_line_id = fields.Many2one(
-        domain="[('payment_type', '=', 'inbound'), ('company_id', '=', company_id), "
-        "('selectable', '=', True)]",
+        domain="[('payment_type', '=', 'inbound'), ('selectable', '=', True)]",
     )
 
     def _get_invoice_grouping_keys(self) -> list:
