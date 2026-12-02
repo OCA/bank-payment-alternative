@@ -156,8 +156,8 @@ class AccountPaymentOrder(models.Model):
     )
     description = fields.Char()
     payment_file_id = fields.Many2one("ir.attachment", string="Payment File Attachment")
-    payment_file_datas = fields.Binary(
-        related="payment_file_id.datas", string="Payment File"
+    payment_file_raw = fields.Binary(
+        related="payment_file_id.raw", string="Payment File"
     )
     payment_file_name = fields.Char(
         related="payment_file_id.name", string="Payment Filename"
@@ -260,16 +260,15 @@ class AccountPaymentOrder(models.Model):
     def _check_date_scheduled(self):
         today = fields.Date.context_today(self)
         for order in self:
-            if order.date_scheduled:
-                if order.date_scheduled < today:
-                    raise ValidationError(
-                        self.env._(
-                            "On payment/debit order %(porder)s, the payment "
-                            "execution date is in the past (%(exedate)s).",
-                            porder=order.name,
-                            exedate=format_date(self.env, order.date_scheduled),
-                        )
+            if order.date_scheduled and order.date_scheduled < today:
+                raise ValidationError(
+                    self.env._(
+                        "On payment/debit order %(porder)s, the payment "
+                        "execution date is in the past (%(exedate)s).",
+                        porder=order.name,
+                        exedate=format_date(self.env, order.date_scheduled),
                     )
+                )
 
     @api.depends("payment_line_ids", "payment_line_ids.amount_company_currency")
     def _compute_total(self):
@@ -296,8 +295,9 @@ class AccountPaymentOrder(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            self_ctx = self
             if "company_id" in vals:
-                self = self.with_company(vals["company_id"])
+                self_ctx = self.with_company(vals["company_id"])
             payment_method_line = False
             if vals.get("payment_method_line_id"):
                 payment_method_line = self.env["account.payment.method.line"].browse(
@@ -307,11 +307,11 @@ class AccountPaymentOrder(models.Model):
                 if payment_method_line and payment_method_line.specific_sequence_id:
                     vals["name"] = payment_method_line.specific_sequence_id.next_by_id()
                 elif payment_method_line.payment_method_id.payment_type == "inbound":
-                    vals["name"] = self.env["ir.sequence"].next_by_code(
+                    vals["name"] = self_ctx.env["ir.sequence"].next_by_code(
                         "account.payment.order.inbound"
                     ) or self.env._("New")
                 else:
-                    vals["name"] = self.env["ir.sequence"].next_by_code(
+                    vals["name"] = self_ctx.env["ir.sequence"].next_by_code(
                         "account.payment.order"
                     ) or self.env._("New")
         return super().create(vals_list)
@@ -484,7 +484,7 @@ class AccountPaymentOrder(models.Model):
             "date_generated": fields.Date.context_today(self),
         }
         if payment_file_bytes and filename_ext:
-            filename = ".".join([self._prepare_filename(), filename_ext])
+            filename = f"{self._prepare_filename()}.{filename_ext}"
             attachment = self.env["ir.attachment"].create(
                 {
                     "name": filename,
@@ -495,9 +495,7 @@ class AccountPaymentOrder(models.Model):
             action = {
                 "name": filename,
                 "type": "ir.actions.act_url",
-                "url": f"web/content/?model={self._name}&id={self.id}&"
-                f"filename_field=payment_file_name&field=payment_file_datas&"
-                f"download=true&filename={filename}",
+                "url": f"web/content/{attachment.id}?download=true",
                 "target": "new",
                 # target: "new" and NOT "self", otherwise you get the following bug:
                 # after this action, all UserError won't show a pop-up to the user
@@ -544,6 +542,19 @@ class AccountPaymentOrder(models.Model):
             }
             for partner, mail_dict in partner2mail.items():
                 if mail_dict["dest_partners"]:
+                    if not partner.email:
+                        self.message_post(
+                            body=Markup(
+                                self.env._(
+                                    "Partner <a href=# data-oe-model=res.partner "
+                                    "data-oe-id=%(partner_id)s>%(partner_name)s</a> "
+                                    "cannot be notified because he has no email.",
+                                    partner_id=partner.id,
+                                    partner_name=partner.display_name,
+                                )
+                            )
+                        )
+                        continue
                     payments, detail_col = mail_dict[
                         "payments"
                     ]._prepare_payment_order_mail(
@@ -564,14 +575,12 @@ class AccountPaymentOrder(models.Model):
                             partner_name=partner.name,
                         ).send_mail(self.id)
                         logger.info(
-                            "mail generated for partner %s", partner.display_name
+                            f"mail generated for partner {partner.display_name}"
                         )
-                    except Exception as e:
+                    except UserError as err:
                         logger.warning(
                             "Error in the generation of the payment notif mail "
-                            "for partner %s: %s",
-                            partner.display_name,
-                            e,
+                            f"for partner {partner.display_name}: {err}",
                         )
                         self.message_post(
                             body=Markup(
@@ -583,7 +592,7 @@ class AccountPaymentOrder(models.Model):
                                     "%(partner_name)s</a>: %(error)s",
                                     partner_id=partner.id,
                                     partner_name=partner.display_name,
-                                    error=e,
+                                    error=err,
                                 )
                             )
                         )
@@ -628,7 +637,7 @@ class AccountPaymentOrder(models.Model):
                     "view_mode": "form,list,kanban,activity",
                     "views": False,
                     "view_id": False,
-                    "res_id": list(move_ids)[0],
+                    "res_id": next(iter(move_ids)),
                 }
             )
         else:

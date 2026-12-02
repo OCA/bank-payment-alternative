@@ -71,20 +71,8 @@ class TestPaymentMode(TransactionCase):
 
     def test_onchange_payment_type(self):
         self.payment_method_line_c1.payment_method_id = self.manual_in
-        self.assertTrue(
-            all(
-                [
-                    journal.type == "sale"
-                    for journal in self.payment_method_line_c1.default_journal_ids
-                ]
-            )
-        )
+        for journal in self.payment_method_line_c1.default_journal_ids:
+            self.assertEqual(journal.type, "sale")
         self.payment_method_line_c1.payment_method_id = self.manual_out
-        self.assertTrue(
-            all(
-                [
-                    journal.type == "purchase"
-                    for journal in self.payment_method_line_c1.default_journal_ids
-                ]
-            )
-        )
+        for journal in self.payment_method_line_c1.default_journal_ids:
+            self.assertEqual(journal.type, "purchase")

@@ -10,7 +10,7 @@
 {
     "name": "Account Payment Batch OCA",
     "summary": "Add payment orders and debit orders",
-    "version": "19.0.2.2.0",
+    "version": "20.0.1.0.0",
     "license": "AGPL-3",
     "author": "ACSONE SA/NV, "
     "Therp BV, "
@@ -23,13 +23,12 @@
     "category": "Banking addons",
     "depends": [
         "account_payment_base_oca",
-        "base_iban",
     ],
     "excludes": ["account_payment_order"],
     "data": [
         "views/account_payment_method.xml",
         "security/payment_security.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "data/mail_template.xml",
         "wizard/account_payment_line_create_view.xml",
         "views/account_payment_method_line.xml",

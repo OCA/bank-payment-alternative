@@ -3,7 +3,7 @@
 # Copyright 2022 Tecnativa - Pedro M. Baeza
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
-from datetime import date, datetime, timedelta
+from datetime import timedelta
 
 from odoo import Command, fields
 from odoo.exceptions import UserError, ValidationError
@@ -19,6 +19,7 @@ class TestPaymentOrderOutboundBase(AccountTestInvoicingCommon):
     def setUpClass(cls):
         super().setUpClass()
         cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
+        cls.today = fields.Date.today()
         cls.env.user.write(
             {
                 "group_ids": [
@@ -87,7 +88,7 @@ class TestPaymentOrderOutboundBase(AccountTestInvoicingCommon):
                 "move_type": "in_invoice",
                 "ref": ref,
                 "preferred_payment_method_line_id": self.mode.id,
-                "invoice_date": fields.Date.today(),
+                "invoice_date": self.today,
                 "invoice_line_ids": [
                     Command.create(
                         {
@@ -113,7 +114,7 @@ class TestPaymentOrderOutboundBase(AccountTestInvoicingCommon):
                 "move_type": "in_refund",
                 "ref": move.ref,
                 "preferred_payment_method_line_id": self.mode.id,
-                "invoice_date": fields.Date.today(),
+                "invoice_date": self.today,
                 "invoice_line_ids": [
                     Command.create(
                         {
@@ -195,9 +196,7 @@ class TestPaymentOrderOutbound(TestPaymentOrderOutboundBase):
         line_create = (
             self.env["account.payment.line.create"]
             .with_context(active_model="account.payment.order", active_id=order.id)
-            .create(
-                {"date_type": "move", "move_date": datetime.now() + timedelta(days=1)}
-            )
+            .create({"date_type": "move", "move_date": self.today + timedelta(days=1)})
         )
         line_create.payment_mode = "any"
         line_create.populate()
@@ -205,9 +204,7 @@ class TestPaymentOrderOutbound(TestPaymentOrderOutboundBase):
         line_created_due = (
             self.env["account.payment.line.create"]
             .with_context(active_model="account.payment.order", active_id=order.id)
-            .create(
-                {"date_type": "due", "due_date": datetime.now() + timedelta(days=1)}
-            )
+            .create({"date_type": "due", "due_date": self.today + timedelta(days=1)})
         )
         line_created_due.populate()
         line_created_due.create_payment_lines()
@@ -267,7 +264,7 @@ class TestPaymentOrderOutbound(TestPaymentOrderOutboundBase):
             }
         )
         with self.assertRaises(ValidationError):
-            outbound_order.date_scheduled = date.today() - timedelta(days=2)
+            outbound_order.date_scheduled = self.today - timedelta(days=2)
 
     def test_invoice_communication_01(self):
         self.assertEqual(
@@ -300,20 +297,22 @@ class TestPaymentOrderOutbound(TestPaymentOrderOutboundBase):
         vals = {
             "order_id": outbound_order.id,
             "partner_id": self.partner.id,
+            "communication_type": "free",
             "communication": "manual line and manual date",
             "currency_id": outbound_order.company_id.currency_id.id,
             "amount_currency": 192.38,
-            "date": date.today() + timedelta(days=8),
+            "date": self.today + timedelta(days=8),
         }
         self.env["account.payment.line"].create(vals)
         self.assertEqual(len(outbound_order.payment_line_ids), 1)
         self.assertEqual(
-            outbound_order.payment_line_ids[0].date, date.today() + timedelta(days=8)
+            outbound_order.payment_line_ids[0].date, self.today + timedelta(days=8)
         )
         # Create a manual payment order line with normal date
         vals = {
             "order_id": outbound_order.id,
             "partner_id": self.partner.id,
+            "communication_type": "free",
             "communication": "manual line",
             "currency_id": outbound_order.company_id.currency_id.id,
             "amount_currency": 200.38,
@@ -329,7 +328,7 @@ class TestPaymentOrderOutbound(TestPaymentOrderOutboundBase):
             outbound_order.payment_line_ids[0].date,
             outbound_order.payment_line_ids[0].payment_ids.date,
         )
-        self.assertEqual(outbound_order.payment_line_ids[1].date, date.today())
+        self.assertEqual(outbound_order.payment_line_ids[1].date, self.today)
         self.assertEqual(
             outbound_order.payment_line_ids[1].date,
             fields.Date.context_today(outbound_order),
@@ -356,7 +355,7 @@ class TestPaymentOrderOutbound(TestPaymentOrderOutboundBase):
         self.refund.write(
             {
                 "ref": "R1234",
-                "invoice_date": fields.Date.today(),
+                "invoice_date": self.today,
             }
         )
         self.refund.invoice_line_ids[0].write({"price_unit": 75.0})
@@ -395,7 +394,7 @@ class TestPaymentOrderOutbound(TestPaymentOrderOutboundBase):
             {
                 "ref": "R1234",
                 "payment_reference": "FR/1234",
-                "invoice_date": fields.Date.today(),
+                "invoice_date": self.today,
             }
         )
         self.refund.invoice_line_ids[0].write({"price_unit": 75.0})

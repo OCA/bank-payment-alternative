@@ -75,7 +75,7 @@
                             class="oe_stat_button text-danger button-danger"
                             name="action_open_untrusted_accounts"
                             type="object"
-                            icon="fa-bank"
+                            icon="account_balance"
                             bg_color="text-bg-danger"
                             invisible="not untrusted_bank_account_count"
                         >
@@ -90,7 +90,7 @@
                             class="oe_stat_button"
                             name="action_open_invoices"
                             type="object"
-                            icon="fa-bars"
+                            icon="edit_square"
                             string="Invoices"
                         />
 
@@ -98,7 +98,7 @@
                             class="oe_stat_button"
                             name="action_open_payments"
                             type="object"
-                            icon="fa-bars"
+                            icon="payments"
                         >
                             <field
                                 string="Payments"
@@ -127,6 +127,7 @@
                             <field
                                 name="company_id"
                                 groups="base.group_multi_company"
+                                readonly="state != 'draft'"
                             />
                             <field name="payment_type" invisible="1" />
                             <field name="mail_notif" invisible="1" />
@@ -143,7 +144,7 @@
                                 readonly="state != 'draft'"
                             />
                             <field
-                                name="payment_file_datas"
+                                name="payment_file_raw"
                                 filename="payment_file_name"
                                 invisible="state not in ('generated', 'uploaded')"
                             />

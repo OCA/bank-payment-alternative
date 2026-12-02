@@ -90,8 +90,8 @@ class AccountPaymentLine(models.Model):
         ondelete="restrict",
         check_company=True,
     )
-    partner_bank_acc_type = fields.Selection(
-        related="partner_bank_id.acc_type", string="Bank Account Type"
+    partner_bank_account_type = fields.Selection(
+        related="partner_bank_id.account_type", string="Bank Account Type"
     )
     partner_bank_allow_out_payment = fields.Boolean(
         related="partner_bank_id.allow_out_payment", store=True
@@ -131,6 +131,9 @@ class AccountPaymentLine(models.Model):
         string="Partner to Notify",
         domain="[('email', '!=', False), "
         "'|', ('parent_id', '=', partner_id), ('id', '=', partner_id)]",
+    )
+    mail_notif_partner_email = fields.Char(
+        related="mail_notif_partner_id.email", string="Email of Partner to Notify"
     )
 
     _name_company_unique = models.UniqueIndex(
@@ -196,8 +199,6 @@ class AccountPaymentLine(models.Model):
                     )
                     if last_pay_line:
                         mail_notif_partner = last_pay_line.mail_notif_partner_id
-                if mail_notif_partner and not mail_notif_partner.email:
-                    mail_notif_partner = False
             line.mail_notif_partner_id = mail_notif_partner
 
     @api.model
@@ -354,17 +355,6 @@ class AccountPaymentLine(models.Model):
         if not self.communication:
             errors.append(
                 self.env._("Communication is empty on payment line %s.", self.name)
-            )
-        if (
-            order.payment_method_line_id.mail_notif
-            and self.mail_notif_partner_id
-            and not self.mail_notif_partner_id.email
-        ):
-            errors.append(
-                self.env._(
-                    "Missing email on notification partner '%s'.",
-                    self.mail_notif_partner_id.display_name,
-                )
             )
         # inbound: check option no_debit_before_maturity
         if (

@@ -4,7 +4,14 @@
         <field name="name">account.payment.line.form</field>
         <field name="model">account.payment.line</field>
         <field name="arch" type="xml">
-            <form string="Payment Lines">
+            <form>
+                <div
+                    class="alert alert-warning"
+                    role="alert"
+                    invisible="not mail_notif or not mail_notif_partner_id or mail_notif_partner_email"
+                >
+                  Partner to Notify has no Email
+            </div>
                 <group name="main" col="2">
                     <group name="left">
                         <field name="state" invisible="1" />
@@ -38,6 +45,12 @@
                             name="mail_notif_partner_id"
                             invisible="not mail_notif"
                         />
+                        <field
+                            name="mail_notif_partner_email"
+                            invisible="not mail_notif or not mail_notif_partner_id"
+                            widget="email"
+                        />
+
                         <field name="company_id" groups="base.group_multi_company" />
                         <field name="amount_company_currency" />
                         <field name="company_currency_id" invisible="1" />
@@ -45,12 +58,11 @@
                     </group>
                 </group>
                 <group
-                    col="12"
                     name="account_payment"
                     string="Payment Transaction"
-                    invisible="payment_ids == []"
+                    invisible="not payment_ids"
                 >
-                    <field name="payment_ids" colspan="12" nolabel="1" />
+                    <field name="payment_ids" colspan="2" nolabel="1" />
                 </group>
             </form>
         </field>
@@ -87,7 +99,7 @@
                 <field name="communication" />
                 <field name="partner_bank_id" />
                 <field name="partner_bank_allow_out_payment" column_invisible="1" />
-                <field name="partner_bank_acc_type" optional="hide" />
+                <field name="partner_bank_account_type" optional="hide" />
                 <field name="move_line_id" optional="hide" />
                 <field name="ml_maturity_date" optional="show" />
                 <field name="date" />

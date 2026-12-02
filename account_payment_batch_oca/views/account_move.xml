@@ -36,7 +36,7 @@
                     name="action_payment_lines"
                     type="object"
                     invisible="not payment_line_count"
-                    icon="fa-bars"
+                    icon="payments"
                     help="Payment Order Lines"
                     groups="account_payment_batch_oca.group_account_payment"
                 >
