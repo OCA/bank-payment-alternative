@@ -3,7 +3,6 @@
 # Copyright 2018-2022 Tecnativa - Pedro M. Baeza
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
-import base64
 import time
 
 from lxml import etree
@@ -13,6 +12,7 @@ from odoo.exceptions import UserError
 from odoo.tests import tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
+from odoo.addons.base.tests.common import DISABLED_MAIL_CREATE_CONTEXT
 
 
 @tagged("post_install", "-at_install")
@@ -20,7 +20,7 @@ class TestSCT(AccountTestInvoicingCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
+        cls.env = cls.env["base"].with_context(**DISABLED_MAIL_CREATE_CONTEXT).env
         cls.move_model = cls.env["account.move"]
         cls.payment_order_model = cls.env["account.payment.order"]
         cls.payment_line_model = cls.env["account.payment.line"]
@@ -58,7 +58,7 @@ class TestSCT(AccountTestInvoicingCommon):
         )
         cls.partner1_bank = cls.partner_bank_model.create(
             {
-                "acc_number": "FR731111 9999 8888 5555 9999 111",
+                "account_number": "FR731111 9999 8888 5555 9999 111",
                 "partner_id": cls.partner1.id,
                 "allow_out_payment": True,
             }
@@ -71,7 +71,7 @@ class TestSCT(AccountTestInvoicingCommon):
         )
         cls.partner2_bank = cls.partner_bank_model.create(
             {
-                "acc_number": "FR831111 9999 8888 5555 9999 222",
+                "account_number": "FR831111 9999 8888 5555 9999 222",
                 "partner_id": cls.partner2.id,
                 "allow_out_payment": True,
             }
@@ -84,23 +84,17 @@ class TestSCT(AccountTestInvoicingCommon):
         )
         cls.partner3_bank = cls.partner_bank_model.create(
             {
-                "acc_number": "FR931111 9999 8888 5555 9999 333",
+                "account_number": "FR931111 9999 8888 5555 9999 333",
                 "partner_id": cls.partner3.id,
                 "allow_out_payment": True,
             }
         )
-        cls.bank1 = cls.env["res.bank"].create(
-            {
-                "name": "Bank Test SCT",
-                "bic": "TESTSEPAXXX",
-            }
-        )
         cls.partner_bank = cls.partner_bank_model.create(
             {
-                "acc_number": "FR0812221333144415551666777",
+                "account_number": "FR0812221333144415551666777",
                 "company_id": cls.company.id,
                 "partner_id": cls.company.partner_id.id,
-                "bank_id": cls.bank1.id,
+                "bank_bic": "TESTFRPPXXX",
                 "allow_out_payment": True,
             }
         )
@@ -227,7 +221,7 @@ class TestSCT(AccountTestInvoicingCommon):
         attachment = self.payment_order.payment_file_id
         self.assertTrue(attachment)
         self.assertEqual(attachment.name[-4:], ".xml")
-        xml_file = base64.b64decode(attachment.datas)
+        xml_file = attachment.raw.content
         xml_root = etree.fromstring(xml_file)
         namespaces = xml_root.nsmap
         namespaces["p"] = xml_root.nsmap[None]
@@ -243,7 +237,7 @@ class TestSCT(AccountTestInvoicingCommon):
         )
         self.assertEqual(
             debtor_acc_xpath[0].text,
-            self.payment_order.company_partner_bank_id.sanitized_acc_number,
+            self.payment_order.company_partner_bank_id.sanitized_account_number,
         )
         self.payment_order.generated2uploaded()
         self.assertEqual(self.payment_order.state, "uploaded")
@@ -253,7 +247,6 @@ class TestSCT(AccountTestInvoicingCommon):
                 inv.currency_id.compare_amounts(inv.amount_residual, 0.0),
                 0,
             )
-        return
 
     def test_usd_currency_sct(self):
         invoice1 = self.create_invoice(
@@ -327,7 +320,7 @@ class TestSCT(AccountTestInvoicingCommon):
         attachment = self.payment_order.payment_file_id
         self.assertTrue(attachment)
         self.assertEqual(attachment.name[-4:], ".xml")
-        xml_file = base64.b64decode(attachment.datas)
+        xml_file = attachment.raw.content
         xml_root = etree.fromstring(xml_file)
         namespaces = xml_root.nsmap
         namespaces["p"] = xml_root.nsmap[None]
@@ -343,7 +336,7 @@ class TestSCT(AccountTestInvoicingCommon):
         )
         self.assertEqual(
             debtor_acc_xpath[0].text,
-            self.payment_order.company_partner_bank_id.sanitized_acc_number,
+            self.payment_order.company_partner_bank_id.sanitized_account_number,
         )
         self.payment_order.generated2uploaded()
         self.assertEqual(self.payment_order.state, "uploaded")
@@ -353,7 +346,6 @@ class TestSCT(AccountTestInvoicingCommon):
                 inv.currency_id.compare_amounts(inv.amount_residual, 0.0),
                 0,
             )
-        return
 
     @classmethod
     def create_invoice(
