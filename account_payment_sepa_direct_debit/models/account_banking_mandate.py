@@ -2,7 +2,6 @@
 # Copyright 2014 Tecnativa - Pedro M. Baeza
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl.html).
 import logging
-from datetime import datetime
 
 from dateutil.relativedelta import relativedelta
 
@@ -31,7 +30,7 @@ class AccountBankingMandate(models.Model):
             if (
                 mandate.format in ("sepa_core", "sepa_b2b")
                 and mandate.partner_bank_id
-                and mandate.partner_bank_id.acc_type != "iban"
+                and mandate.partner_bank_id.account_type != "iban"
             ):
                 raise ValidationError(
                     self.env._(
@@ -44,7 +43,7 @@ class AccountBankingMandate(models.Model):
 
     def _sdd_mandate_set_state_to_expired(self):
         logger.info("Searching for SDD Mandates that must be set to Expired")
-        expire_limit_date = datetime.today() + relativedelta(
+        expire_limit_date = fields.Date.context_today(self) + relativedelta(
             months=-NUMBER_OF_UNUSED_MONTHS_BEFORE_EXPIRY
         )
         domain = (

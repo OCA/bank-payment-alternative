@@ -7,12 +7,14 @@ from odoo import fields
 from odoo.exceptions import ValidationError
 from odoo.tests.common import TransactionCase
 
+from odoo.addons.base.tests.common import DISABLED_MAIL_CREATE_CONTEXT
+
 
 class TestMandate(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
+        cls.env = cls.env["base"].with_context(**DISABLED_MAIL_CREATE_CONTEXT).env
         cls.company = cls.env.ref("base.main_company")
         cls.partner = cls.env["res.partner"].create(
             {
@@ -22,7 +24,7 @@ class TestMandate(TransactionCase):
         )
         cls.partner_bank = cls.env["res.partner.bank"].create(
             {
-                "acc_number": "FR451111 9999 8888 5555 9999 421",
+                "account_number": "FR451111 9999 8888 5555 9999 421",
                 "partner_id": cls.partner.id,
             }
         )
@@ -38,7 +40,7 @@ class TestMandate(TransactionCase):
         )
         cls.partner_bank_non_iban = cls.env["res.partner.bank"].create(
             {
-                "acc_number": "FR42NOTANIBAN",
+                "account_number": "FR42NOTANIBAN",
                 "partner_id": cls.partner.id,
             }
         )

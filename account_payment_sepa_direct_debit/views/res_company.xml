@@ -10,7 +10,7 @@
         <field name="model">res.company</field>
         <field name="inherit_id" ref="base.view_company_form" />
         <field name="arch" type="xml">
-            <field name="company_registry" position="after">
+            <field name="currency_id" position="before">
                 <field name="sepa_creditor_identifier" />
             </field>
         </field>

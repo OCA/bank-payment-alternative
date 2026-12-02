@@ -2,14 +2,13 @@
 # Copyright 2018-2022 Tecnativa - Pedro M. Baeza
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
-import base64
-
 from lxml import etree
 
 from odoo import Command
 from odoo.tests import tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
+from odoo.addons.base.tests.common import DISABLED_MAIL_CREATE_CONTEXT
 
 
 @tagged("post_install", "-at_install")
@@ -17,7 +16,7 @@ class TestSDDBase(AccountTestInvoicingCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
+        cls.env = cls.env["base"].with_context(**DISABLED_MAIL_CREATE_CONTEXT).env
         cls.eur_currency = cls.env.ref("base.EUR")
         cls.test_company_dict = cls.setup_other_company(
             name="Test EUR company SEPA DD",
@@ -53,7 +52,7 @@ class TestSDDBase(AccountTestInvoicingCommon):
         )
         cls.partner1_bank = cls.partner_bank_model.create(
             {
-                "acc_number": "FR771111 9999 8888 5555 9999 233",
+                "account_number": "FR771111 9999 8888 5555 9999 233",
                 "partner_id": cls.partner1.id,
             }
         )
@@ -65,22 +64,16 @@ class TestSDDBase(AccountTestInvoicingCommon):
         )
         cls.partner2_bank = cls.partner_bank_model.create(
             {
-                "acc_number": "FR891111 9999 8888 5555 9999 987",
+                "account_number": "FR891111 9999 8888 5555 9999 987",
                 "partner_id": cls.partner2.id,
-            }
-        )
-        cls.bank1 = cls.env["res.bank"].create(
-            {
-                "name": "Bank Test SDD",
-                "bic": "TESTSDDXXXX",
             }
         )
         cls.company_bank = cls.env["res.partner.bank"].create(
             {
                 "company_id": cls.company.id,
                 "partner_id": cls.company.partner_id.id,
-                "bank_id": cls.bank1.id,
-                "acc_number": "ES52 0182 2782 5688 3882 1868",
+                "bank_bic": "TSDDESPPXXX",
+                "account_number": "ES52 0182 2782 5688 3882 1868",
             }
         )
         # create journal
@@ -191,7 +184,7 @@ class TestSDDBase(AccountTestInvoicingCommon):
         attachment = payment_order.payment_file_id
         self.assertTrue(attachment)
         self.assertEqual(attachment.name[-4:], ".xml")
-        xml_file = base64.b64decode(attachment.datas)
+        xml_file = attachment.raw.content
         xml_root = etree.fromstring(xml_file)
         namespaces = xml_root.nsmap
         namespaces["p"] = xml_root.nsmap[None]
@@ -207,7 +200,7 @@ class TestSDDBase(AccountTestInvoicingCommon):
         )
         self.assertEqual(
             debtor_acc_xpath[0].text,
-            payment_order.company_partner_bank_id.sanitized_acc_number,
+            payment_order.company_partner_bank_id.sanitized_account_number,
         )
         payment_order.generated2uploaded()
         self.assertEqual(payment_order.state, "uploaded")
