@@ -5,12 +5,14 @@
 from odoo.exceptions import UserError
 from odoo.tests.common import TransactionCase
 
+from odoo.addons.base.tests.common import DISABLED_MAIL_CREATE_CONTEXT
+
 
 class TestAccountBankingPainBase(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
+        cls.env = cls.env["base"].with_context(**DISABLED_MAIL_CREATE_CONTEXT).env
         cls.eur = cls.env.ref("base.EUR")
         cls.tnd = cls.env.ref("base.TND")
         cls.jpy = cls.env.ref("base.JPY")

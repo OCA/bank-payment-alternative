@@ -7,7 +7,7 @@
 {
     "name": "Account Payment SEPA Base",
     "summary": "Base module for SEPA file generation",
-    "version": "19.0.2.0.0",
+    "version": "20.0.1.0.0",
     "license": "AGPL-3",
     "author": "Akretion, Noviat, Tecnativa, Odoo Community Association (OCA)",
     "maintainers": ["alexis-via"],
@@ -18,7 +18,7 @@
     "external_dependencies": {"python": ["unidecode", "lxml"]},
     "data": [
         "security/res_groups.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "views/account_payment_line.xml",
         "views/account_payment_lot.xml",
         "views/account_payment_order.xml",

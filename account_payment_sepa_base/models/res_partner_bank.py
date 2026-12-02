@@ -26,7 +26,7 @@ class ResPartnerBank(models.Model):
             "Cdtr": self.env._("Creditor Name"),
         }
         partner = self.partner_id
-        partner_name = self.acc_holder_name or partner.name
+        partner_name = self.holder_name or partner.name
         party_name = self.env["account.payment.order"]._prepare_field(
             party_type2label[party_type],
             partner_name,
@@ -50,7 +50,7 @@ class ResPartnerBank(models.Model):
 
         partner._generate_party_id(party, party_type)
 
-        self._generate_party_acc_number(
+        self._generate_party_account_number(
             parent_node, party_type, block_level, gen_args, payment=payment
         )
 
@@ -100,15 +100,13 @@ class ResPartnerBank(models.Model):
             # we should not put the 'Creditor Agent' block at all,
             # as per the guidelines of the EPC
 
-    def _generate_party_acc_number(
+    def _generate_party_account_number(
         self, parent_node, party_type, block_level, gen_args, payment=None
     ):
         party_account = objectify.SubElement(parent_node, f"{party_type}Acct")
         party_account_id = objectify.SubElement(party_account, "Id")
-        if self.acc_type == "iban":
-            party_account_id.IBAN = self.sanitized_acc_number
+        if self.account_type == "iban":
+            party_account_id.IBAN = self.sanitized_account_number
         else:
             party_account_other = objectify.SubElement(party_account_id, "Othr")
-            party_account_other.Id = self.sanitized_acc_number
-        if party_type == "Dbtr" and self.currency_id:
-            party_account.Ccy = self.currency_id.name
+            party_account_other.Id = self.sanitized_account_number

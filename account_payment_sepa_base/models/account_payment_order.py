@@ -106,11 +106,11 @@ class AccountPaymentOrder(models.Model):
 
     @api.depends(
         "payment_method_line_id",
-        "company_partner_bank_id.acc_type",
-        "company_partner_bank_id.sanitized_acc_number",
+        "company_partner_bank_id.account_type",
+        "company_partner_bank_id.sanitized_account_number",
         "payment_line_ids.currency_id",
-        "payment_line_ids.partner_bank_id.acc_type",
-        "payment_line_ids.partner_bank_id.sanitized_acc_number",
+        "payment_line_ids.partner_bank_id.account_type",
+        "payment_line_ids.partner_bank_id.sanitized_account_number",
     )
     def _compute_sepa(self):
         eur = self.env.ref("base.EUR")
@@ -123,12 +123,12 @@ class AccountPaymentOrder(models.Model):
                 sepa = True
                 if (
                     order.company_partner_bank_id
-                    and order.company_partner_bank_id.acc_type != "iban"
+                    and order.company_partner_bank_id.account_type != "iban"
                 ):
                     sepa = False
                 if (
                     order.company_partner_bank_id
-                    and order.company_partner_bank_id.sanitized_acc_number[:2]
+                    and order.company_partner_bank_id.sanitized_account_number[:2]
                     not in sepa_list
                 ):
                     sepa = False
@@ -138,13 +138,13 @@ class AccountPaymentOrder(models.Model):
                         break
                     if (
                         pline.partner_bank_id
-                        and pline.partner_bank_id.acc_type != "iban"
+                        and pline.partner_bank_id.account_type != "iban"
                     ):
                         sepa = False
                         break
                     if (
                         pline.partner_bank_id
-                        and pline.partner_bank_id.sanitized_acc_number[:2]
+                        and pline.partner_bank_id.sanitized_account_number[:2]
                         not in sepa_list
                     ):
                         sepa = False
@@ -222,13 +222,12 @@ class AccountPaymentOrder(models.Model):
         xsd_etree_obj = etree.parse(tools.file_open(gen_args["pain_xsd_file"]))
         official_pain_schema = etree.XMLSchema(xsd_etree_obj)
 
-        try:
-            root_to_validate = etree.fromstring(xml_bytes)
-            official_pain_schema.assertValid(root_to_validate)
-        except Exception as e:
+        root_to_validate = etree.fromstring(xml_bytes)
+        is_valid = official_pain_schema.validate(root_to_validate)
+        if not is_valid:
             logger.warning("The XML file is invalid against the XML Schema Definition")
             logger.warning(xml_bytes.decode("utf-8"))
-            logger.warning(e)
+            logger.warning(official_pain_schema.error_log)
             raise UserError(
                 self.env._(
                     "The generated XML file is not valid against the official "
@@ -236,9 +235,9 @@ class AccountPaymentOrder(models.Model):
                     "full error have been written in the server logs. Here "
                     "is the error, which may give you an idea on the cause "
                     "of the problem : %s",
-                    str(e),
+                    official_pain_schema.error_log,
                 )
-            ) from None
+            )
 
     def _finalize_sepa_file_creation(self, xml_root, gen_args):
         objectify.deannotate(xml_root)

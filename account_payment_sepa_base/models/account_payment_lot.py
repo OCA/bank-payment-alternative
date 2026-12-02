@@ -31,7 +31,7 @@ class AccountPaymentLot(models.Model):
         res = self.env["account.payment.line"].fields_get(field, "selection")[field][
             "selection"
         ]
-        return res
+        return list(res)
 
     def _generate_start_payment_info_block(
         self,

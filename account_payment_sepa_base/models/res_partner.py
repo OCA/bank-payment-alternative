@@ -57,7 +57,7 @@ class ResPartner(models.Model):
                 adrline2_val = self.street2
                 # if module OCA/partner-contact/partner_address_street3 is installed
                 if hasattr(self, "street3") and self.street3:
-                    adrline2_val = " - ".join([adrline2_val, self.street3])
+                    adrline2_val = f"{adrline2_val} - {self.street3}"
                 adrline2 = objectify.SubElement(postal_address, "AdrLine")
                 adrline2._setText(
                     apoo._prepare_field(
