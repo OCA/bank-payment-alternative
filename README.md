@@ -10,7 +10,7 @@
 
 <!-- /!\ do not modify above this line -->
 
-bank-payment-alternative
+Alternative implementation of payment orders and direct debits
 
 <!-- /!\ do not modify below this line -->
 
