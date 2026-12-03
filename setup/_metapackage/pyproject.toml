@@ -1,11 +1,12 @@
 [project]
 name = "odoo-addons-oca-bank-payment-alternative"
-version = "20.0.20261203.2"
+version = "20.0.20261203.3"
 dependencies = [
     "odoo-addon-account_payment_base_oca==20.0.*",
     "odoo-addon-account_payment_base_oca_sale==20.0.*",
     "odoo-addon-account_payment_batch_oca==20.0.*",
     "odoo-addon-account_payment_mandate==20.0.*",
+    "odoo-addon-account_payment_mandate_sale==20.0.*",
     "odoo-addon-account_payment_sepa_base==20.0.*",
     "odoo-addon-account_payment_sepa_direct_debit==20.0.*",
 ]
