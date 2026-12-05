@@ -26,3 +26,5 @@ repo_website: https://github.com/OCA/bank-payment-alternative
 use_pyproject_toml: true
 use_ruff: true
 
+
+#copier updated
