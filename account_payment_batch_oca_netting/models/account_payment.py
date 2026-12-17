@@ -10,10 +10,7 @@ class AccountPayment(models.Model):
 
     def _is_netting(self):
         self.ensure_one()
-        return bool(
-            self.payment_order_id.payment_method_line_id.netting
-            and self.payment_line_ids
-        )
+        return bool(self.payment_order_id.netting and self.payment_line_ids)
 
     def _prepare_move_line_default_vals(
         self, write_off_line_vals=None, force_balance=None

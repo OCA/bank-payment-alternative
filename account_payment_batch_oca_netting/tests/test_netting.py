@@ -143,8 +143,8 @@ class TestNetting(NettingCommon):
         )
         self.assertTrue(order.payment_ids.is_reconciled)
 
-    def test_group_ignores_account_and_date(self):
-        other_payable = self.env["account.account"].create(
+    def _create_other_payable(self):
+        return self.env["account.account"].create(
             {
                 "name": "Other payable",
                 "code": "401199",
@@ -152,6 +152,8 @@ class TestNetting(NettingCommon):
                 "reconcile": True,
             }
         )
+
+    def test_group_ignores_account_and_date(self):
         invoice = self._create_invoice(
             "in_invoice", 1000, date_due=TODAY + timedelta(days=10)
         )
@@ -159,15 +161,112 @@ class TestNetting(NettingCommon):
             "in_invoice",
             500,
             date_due=TODAY + timedelta(days=20),
-            open_account=other_payable,
+            open_account=self._create_other_payable(),
         )
+        customer_invoice = self._create_invoice("out_invoice", 200)
         order = self._create_order(
-            self._open_line(invoice) | self._open_line(other_invoice)
+            self._open_line(invoice)
+            | self._open_line(other_invoice)
+            | self._open_line(customer_invoice)
         )
         order.date_prefered = "due"
         self._confirm(order)
-        self.assertRecordValues(order.payment_ids, [{"amount": 1500, "date": TODAY}])
+        self.assertRecordValues(order.payment_ids, [{"amount": 1300, "date": TODAY}])
         self.assertRecordValues(order.payment_lot_ids, [{"date": TODAY}])
+
+    def test_flagged_method_line_without_negative_line(self):
+        other_payable = self._create_other_payable()
+        invoice = self._create_invoice(
+            "in_invoice", 1000, date_due=TODAY + timedelta(days=10)
+        )
+        other_account_invoice = self._create_invoice(
+            "in_invoice",
+            500,
+            date_due=TODAY + timedelta(days=10),
+            open_account=other_payable,
+        )
+        later_invoice = self._create_invoice(
+            "in_invoice", 200, date_due=TODAY + timedelta(days=20)
+        )
+        order = self._create_order(
+            self._open_line(invoice)
+            | self._open_line(other_account_invoice)
+            | self._open_line(later_invoice)
+        )
+        order.date_prefered = "due"
+        self._confirm(order)
+        self.assertFalse(order.netting)
+        self.assertRecordValues(
+            order.payment_ids.sorted("amount"),
+            [
+                {"amount": 200, "date": TODAY + timedelta(days=20)},
+                {"amount": 500, "date": TODAY + timedelta(days=10)},
+                {"amount": 1000, "date": TODAY + timedelta(days=10)},
+            ],
+        )
+
+    def test_group_without_negative_line_keeps_standard_date(self):
+        other_partner = self.env["res.partner"].create(
+            {
+                "name": "Other Partner",
+                "bank_ids": [
+                    Command.create(
+                        {"acc_number": "FR7600004", "allow_out_payment": True}
+                    )
+                ],
+            }
+        )
+        invoice = self._create_invoice(
+            "in_invoice", 1000, date_due=TODAY + timedelta(days=20)
+        )
+        customer_invoice = self._create_invoice("out_invoice", 300)
+        other_invoice = self._create_invoice(
+            "in_invoice",
+            400,
+            partner=other_partner,
+            date_due=TODAY + timedelta(days=10),
+        )
+        order = self._create_order(
+            self._open_line(invoice)
+            | self._open_line(customer_invoice)
+            | self._open_line(other_invoice)
+        )
+        order.date_prefered = "due"
+        self._confirm(order)
+        self.assertTrue(order.netting)
+        self.assertRecordValues(
+            order.payment_ids.sorted("amount"),
+            [
+                {"amount": 400, "date": TODAY + timedelta(days=10)},
+                {"amount": 700, "date": TODAY},
+            ],
+        )
+
+    def test_method_line_unflagged_after_confirm(self):
+        invoice = self._create_invoice("in_invoice", 1000)
+        customer_invoice = self._create_invoice("out_invoice", 300)
+        order = self._create_order(
+            self._open_line(invoice) | self._open_line(customer_invoice)
+        )
+        self._confirm(order)
+        self.netting_mode.netting = False
+        self._upload(order)
+        self.assertTrue(order.netting)
+        self.assertRecordValues(
+            order.payment_ids.move_id.line_ids.sorted("balance"),
+            [
+                {"account_id": self.outstanding_account.id, "balance": -700},
+                {"account_id": self.receivable_account.id, "balance": -300},
+                {"account_id": self.payable_account.id, "balance": 1000},
+            ],
+        )
+        self.assertRecordValues(
+            invoice | customer_invoice,
+            [{"amount_residual": 0}, {"amount_residual": 0}],
+        )
+        order.action_cancel()
+        order.cancel2draft()
+        self.assertFalse(order.netting)
 
     def test_structured_reference_refused(self):
         invoice = self._create_invoice("in_invoice", 1000)
@@ -244,17 +343,9 @@ class TestNetting(NettingCommon):
 
     def test_mode_without_netting_groups_by_account(self):
         mode = self.netting_mode.copy({"name": "Plain transfer", "netting": False})
-        other_payable = self.env["account.account"].create(
-            {
-                "name": "Other payable",
-                "code": "401199",
-                "account_type": "liability_payable",
-                "reconcile": True,
-            }
-        )
         invoice = self._create_invoice("in_invoice", 1000)
         other_invoice = self._create_invoice(
-            "in_invoice", 500, open_account=other_payable
+            "in_invoice", 500, open_account=self._create_other_payable()
         )
         order = self._create_order(
             self._open_line(invoice) | self._open_line(other_invoice), mode=mode
@@ -392,18 +483,28 @@ class TestNetting(NettingCommon):
         other_invoice = self._create_invoice(
             "in_invoice", 12.01, currency=self.other_currency
         )
+        customer_invoice = self._create_invoice(
+            "out_invoice", 4, currency=self.other_currency
+        )
         order = self._create_order(
-            self._open_line(invoice) | self._open_line(other_invoice)
+            self._open_line(invoice)
+            | self._open_line(other_invoice)
+            | self._open_line(customer_invoice)
         )
         self._upload(order)
-        self.assertRecordValues(order.payment_ids, [{"amount": 22.02}])
+        self.assertRecordValues(order.payment_ids, [{"amount": 18.02}])
         self.assertRecordValues(
             order.payment_ids.move_id.line_ids.sorted("balance"),
             [
                 {
                     "account_id": self.outstanding_account.id,
-                    "amount_currency": -22.02,
-                    "balance": -11.02,
+                    "amount_currency": -18.02,
+                    "balance": -9.02,
+                },
+                {
+                    "account_id": self.receivable_account.id,
+                    "amount_currency": -4,
+                    "balance": -2,
                 },
                 {
                     "account_id": self.payable_account.id,
@@ -418,8 +519,8 @@ class TestNetting(NettingCommon):
             ],
         )
         self.assertRecordValues(
-            invoice | other_invoice,
-            [{"amount_residual": 0}, {"amount_residual": 0}],
+            invoice | other_invoice | customer_invoice,
+            [{"amount_residual": 0}, {"amount_residual": 0}, {"amount_residual": 0}],
         )
 
     def test_payment_edit_keeps_netting_lines(self):

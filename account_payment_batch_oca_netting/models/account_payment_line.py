@@ -15,6 +15,7 @@ class AccountPaymentLine(models.Model):
 
     @api.depends(
         "order_id.payment_method_id.bank_account_required",
+        "order_id.netting",
         "order_id.payment_method_line_id.netting",
         "order_id.payment_method_line_id.group_lines",
         "order_id.payment_line_ids.amount_currency",
@@ -57,9 +58,10 @@ class AccountPaymentLine(models.Model):
     def _check_netting_line(self):
         for line in self:
             currency = line.currency_id
+            order = line.order_id
             if not (
-                line.order_id.payment_method_line_id.netting
-                and currency.compare_amounts(line.amount_currency, 0) < 0
+                (order.netting or order.payment_method_line_id.netting)
+                and line._filter_negative()
             ):
                 continue
             move_line = line.move_line_id
@@ -76,7 +78,6 @@ class AccountPaymentLine(models.Model):
                         name=line.name,
                     )
                 )
-            order = line.order_id
             journal = order.journal_id
             if move_line.account_id in order._get_liquidity_accounts():
                 raise ValidationError(
@@ -112,30 +113,41 @@ class AccountPaymentLine(models.Model):
                     )
                 )
 
-    def _is_net_zero_group_without_bank(self):
+    def _filter_negative(self):
+        return self.filtered(
+            lambda line: line.currency_id.compare_amounts(line.amount_currency, 0) < 0
+        )
+
+    def _netting_transfer_group(self):
         self.ensure_one()
-        method_line = self.order_id.payment_method_line_id
-        if not method_line.netting or not method_line.group_lines:
-            return False
-        if self.partner_bank_id:
-            return False
         grouping_fields = [
             field for field in self._payment_grouping_fields() if field != "date"
         ]
-        group_lines = self.order_id.payment_line_ids.filtered(
+        return self.order_id.payment_line_ids.filtered(
             lambda line: all(line[field] == self[field] for field in grouping_fields)
         )
-        return self.currency_id.is_zero(sum(group_lines.mapped("amount_currency")))
+
+    def _is_net_zero_group_without_bank(self):
+        self.ensure_one()
+        order = self.order_id
+        method_line = order.payment_method_line_id
+        if not (order.netting or method_line.netting) or not method_line.group_lines:
+            return False
+        if self.partner_bank_id:
+            return False
+        return self.currency_id.is_zero(
+            sum(self._netting_transfer_group().mapped("amount_currency"))
+        )
 
     def _payment_line_grouping_account_key(self):
-        if self.order_id.payment_method_line_id.netting:
+        if self.order_id.netting:
             return False
         return super()._payment_line_grouping_account_key()
 
     def _prepare_write_draft2open(self):
         vals = super()._prepare_write_draft2open()
         order = self.order_id
-        if order.payment_method_line_id.netting:
+        if order.netting and self._netting_transfer_group()._filter_negative():
             today = fields.Date.context_today(self)
             order_date = (
                 order.date_prefered == "fixed" and order.date_scheduled or today
@@ -147,9 +159,9 @@ class AccountPaymentLine(models.Model):
         errors = super()._draft2open_payment_line_check()
         self._check_netting_line()
         if (
-            self.order_id.payment_method_line_id.netting
+            self.order_id.netting
             and self.communication_type != "free"
-            and self.currency_id.compare_amounts(self.amount_currency, 0) < 0
+            and self._filter_negative()
         ):
             errors.append(
                 _(
@@ -161,7 +173,7 @@ class AccountPaymentLine(models.Model):
         return errors
 
     def _prepare_account_payment_vals(self, payment_lot, pay_sequence):
-        if not self.order_id.payment_method_line_id.netting:
+        if not self.order_id.netting:
             return super()._prepare_account_payment_vals(payment_lot, pay_sequence)
         paylines = self.sorted("amount_currency", reverse=True)
         vals = super(AccountPaymentLine, paylines[:1])._prepare_account_payment_vals(

@@ -11,6 +11,12 @@ from odoo.exceptions import UserError
 class AccountPaymentOrder(models.Model):
     _inherit = "account.payment.order"
 
+    netting = fields.Boolean(
+        readonly=True,
+        copy=False,
+        help="Set at confirmation when the payment method line allows netting "
+        "and the order has a negative line.",
+    )
     netting_move_ids = fields.One2many(
         comodel_name="account.move",
         inverse_name="netting_payment_order_id",
@@ -24,7 +30,16 @@ class AccountPaymentOrder(models.Model):
         for order in self:
             order.netting_move_count = len(order.netting_move_ids)
 
+    def draft2open(self):
+        for order in self:
+            order.netting = bool(
+                order.payment_method_line_id.netting
+                and order.payment_line_ids._filter_negative()
+            )
+        return super().draft2open()
+
     def cancel2draft(self):
+        self.netting = False
         moves = self.netting_move_ids
         moves.filtered(lambda move: move.state != "draft").button_draft()
         moves.unlink()
@@ -57,7 +72,7 @@ class AccountPaymentOrder(models.Model):
         return action
 
     def _draft2open_payment_group_check(self, paydict):
-        if not self.payment_method_line_id.netting:
+        if not self.netting:
             return super()._draft2open_payment_group_check(paydict)
         net_sign = paydict["currency"].compare_amounts(paydict["total"], 0)
         if net_sign < 0:
@@ -71,16 +86,13 @@ class AccountPaymentOrder(models.Model):
                     amount=paydict["total"],
                 )
             )
-        if net_sign == 0 and any(
-            paydict["currency"].compare_amounts(payline.amount_currency, 0) < 0
-            for payline in paydict["paylines"]
-        ):
+        if net_sign == 0 and paydict["paylines"]._filter_negative():
             return
         return super()._draft2open_payment_group_check(paydict)
 
     def open2generated(self):
         self.ensure_one()
-        if self.payment_method_line_id.netting and not self.payment_ids:
+        if self.netting and not self.payment_ids:
             self.write(
                 {
                     "state": "generated",
@@ -93,7 +105,7 @@ class AccountPaymentOrder(models.Model):
     def generated2uploaded(self):
         self.payment_line_ids._check_netting_line()
         res = super().generated2uploaded()
-        if self.payment_method_line_id.netting:
+        if self.netting:
             self._create_netting_moves()
         return res
 

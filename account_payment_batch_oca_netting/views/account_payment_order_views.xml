@@ -27,6 +27,9 @@
                     />
                 </button>
             </div>
+            <field name="payment_method_line_id" position="after">
+                <field name="netting" invisible="not netting" />
+            </field>
         </field>
     </record>
 </odoo>
