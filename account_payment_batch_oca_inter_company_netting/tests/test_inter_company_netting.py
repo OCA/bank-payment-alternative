@@ -637,7 +637,9 @@ class TestInterCompanyNetting(NettingCommon, TestAccountInvoiceInterCompanyBase)
         self.company_a.intercompany_invoicing = False
         unrelated_invoice = self._post_customer_invoice_company_a(500.0)
         self.assertFalse(self._get_linked_invoice(unrelated_invoice))
-        order = self._create_order(self._open_line(supplier_invoice_b))
+        order = self._create_order(
+            self._open_line(supplier_invoice_b | self._post_dividend_receivable())
+        )
         self.env["account.payment.line"].create(
             {
                 "order_id": order.id,
@@ -652,7 +654,7 @@ class TestInterCompanyNetting(NettingCommon, TestAccountInvoiceInterCompanyBase)
 
         self._upload(order)
 
-        self.assertEqual(order.payment_ids.amount, 1200.0)
+        self.assertEqual(order.payment_ids.amount, 900.0)
         mirror_lines = self._mirror_line(order, self.a_recv_company_a).filtered(
             lambda line: line.name == "Manual line"
         )
