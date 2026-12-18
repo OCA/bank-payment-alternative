@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Copyright 2026 Akretion
+    @author Guillaume MASSON <guillaume.masson@akretion.com>
+    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+-->
+<odoo>
+    <record id="account_payment_order_view_form" model="ir.ui.view">
+        <field name="model">account.payment.order</field>
+        <field
+            name="inherit_id"
+            ref="account_payment_batch_oca.account_payment_order_form"
+        />
+        <field name="arch" type="xml">
+            <button name="draft2open" position="attributes">
+                <attribute
+                    name="invisible"
+                >state != 'draft' or (payment_method_line_netting and date_prefered == 'due' and has_negative_line)</attribute>
+            </button>
+            <button name="draft2open" position="after">
+                <button
+                    name="draft2open"
+                    type="object"
+                    invisible="state != 'draft' or not payment_method_line_netting or date_prefered != 'due' or not has_negative_line"
+                    string="Confirm Payments"
+                    class="oe_highlight"
+                    groups="account_payment_batch_oca.group_account_payment"
+                    confirm="Transfers with netted lines will be paid at the earliest due date of their vendor bills, not at the due date of each bill. Confirm?"
+                />
+            </button>
+            <div name="button_box" position="inside">
+                <button
+                    class="oe_stat_button"
+                    name="action_open_netting_moves"
+                    type="object"
+                    icon="fa-exchange"
+                    invisible="not netting_move_count"
+                >
+                    <field
+                        name="netting_move_count"
+                        string="Net-Zero Entries"
+                        widget="statinfo"
+                    />
+                </button>
+            </div>
+            <field name="payment_method_line_id" position="after">
+                <field name="netting" invisible="not netting" />
+            </field>
+        </field>
+    </record>
+</odoo>
