@@ -619,13 +619,16 @@ class TestInterCompanyNetting(NettingCommon, TestAccountInvoiceInterCompanyBase)
         self.assertEqual(customer_invoice_a.amount_residual, 300.0)
 
     def test_net_zero_by_user_of_paying_company_only(self):
-        self.user_company_b.sudo().groups_id = [
-            Command.link(
-                self.env.ref("account_payment_batch_oca.group_account_payment").id
-            )
-        ]
+        paying_company_user = new_test_user(
+            self.env(su=True),
+            login="interco_netting_paying_company_user",
+            groups="account.group_account_invoice,"
+            "account_payment_batch_oca.group_account_payment",
+            company_id=self.company_b.id,
+            company_ids=[Command.set(self.company_b.ids)],
+        )
         order, customer_invoice_a, _supplier_invoice_a = self._create_net_zero_order()
-        order_as_user = order.with_user(self.user_company_b).with_context(
+        order_as_user = order.with_user(paying_company_user).with_context(
             allowed_company_ids=[self.company_b.id]
         )
 
