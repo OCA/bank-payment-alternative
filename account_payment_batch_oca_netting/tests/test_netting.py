@@ -10,14 +10,14 @@ from odoo import Command
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import tagged
 
-from .common import NettingCommon
+from .common import NettingAccountantCommon
 
 TODAY = date(2026, 1, 15)
 
 
 @freeze_time("2026-01-15 12:00:00")
 @tagged("-at_install", "post_install")
-class TestNetting(NettingCommon):
+class TestNetting(NettingAccountantCommon):
     def test_positive_group(self):
         invoice = self._create_invoice("in_invoice", 1000)
         customer_invoice = self._create_invoice("out_invoice", 300)
@@ -78,13 +78,17 @@ class TestNetting(NettingCommon):
         self.assertTrue(payment.is_reconciled)
 
     def test_debit_entry_any_reconcilable_account(self):
-        dividend_account = self.env["account.account"].create(
-            {
-                "name": "Dividends due",
-                "code": "451100",
-                "account_type": "asset_current",
-                "reconcile": True,
-            }
+        dividend_account = (
+            self.env["account.account"]
+            .sudo()
+            .create(
+                {
+                    "name": "Dividends due",
+                    "code": "451100",
+                    "account_type": "asset_current",
+                    "reconcile": True,
+                }
+            )
         )
         invoice = self._create_invoice("in_invoice", 1000)
         dividend = self._create_debit_entry(dividend_account, 400)
@@ -117,14 +121,34 @@ class TestNetting(NettingCommon):
 
     def test_negative_bank_account_group_refused(self):
         invoice = self._create_invoice("in_invoice", 1000)
+        other_invoice = self._create_invoice("in_invoice", 100)
         customer_invoice = self._create_invoice("out_invoice", 300)
         order = self._create_order(self._open_line(invoice))
         order.payment_line_ids.partner_bank_id = self.bank_a
+        self._open_line(other_invoice).create_payment_line_from_move_line(
+            order
+        ).partner_bank_id = self.bank_b
         self._open_line(customer_invoice).create_payment_line_from_move_line(
             order
         ).partner_bank_id = self.bank_b
-        with self.assertRaisesRegex(UserError, "Netting Partner.*FR7600002"):
+        with self.assertRaisesRegex(
+            UserError, "Netting Partner.*FR7600002.*bank account of its negative"
+        ):
             self._confirm(order)
+
+    def test_negative_line_aligned_on_positive_lines_bank(self):
+        customer_invoice = self._create_invoice("out_invoice", 300)
+        invoice = self._create_invoice("in_invoice", 1000)
+        invoice.button_draft()
+        invoice.partner_bank_id = self.bank_b
+        invoice.action_post()
+        order = self._create_order(self._open_line(customer_invoice))
+        self._open_line(invoice).create_payment_line_from_move_line(order)
+        self._confirm(order)
+        self.assertEqual(order.payment_line_ids.partner_bank_id, self.bank_b)
+        self.assertRecordValues(
+            order.payment_ids, [{"amount": 700, "partner_bank_id": self.bank_b.id}]
+        )
 
     def test_partial_line(self):
         invoice = self._create_invoice("in_invoice", 1000)
@@ -144,13 +168,17 @@ class TestNetting(NettingCommon):
         self.assertTrue(order.payment_ids.is_reconciled)
 
     def _create_other_payable(self):
-        return self.env["account.account"].create(
-            {
-                "name": "Other payable",
-                "code": "401199",
-                "account_type": "liability_payable",
-                "reconcile": True,
-            }
+        return (
+            self.env["account.account"]
+            .sudo()
+            .create(
+                {
+                    "name": "Other payable",
+                    "code": "401199",
+                    "account_type": "liability_payable",
+                    "reconcile": True,
+                }
+            )
         )
 
     def test_group_ignores_account_and_date(self):
@@ -210,15 +238,19 @@ class TestNetting(NettingCommon):
         )
 
     def test_group_without_negative_line_keeps_standard_date(self):
-        other_partner = self.env["res.partner"].create(
-            {
-                "name": "Other Partner",
-                "bank_ids": [
-                    Command.create(
-                        {"acc_number": "FR7600004", "allow_out_payment": True}
-                    )
-                ],
-            }
+        other_partner = (
+            self.env["res.partner"]
+            .sudo()
+            .create(
+                {
+                    "name": "Other Partner",
+                    "bank_ids": [
+                        Command.create(
+                            {"acc_number": "FR7600004", "allow_out_payment": True}
+                        )
+                    ],
+                }
+            )
         )
         invoice = self._create_invoice(
             "in_invoice", 1000, date_due=TODAY + timedelta(days=20)
@@ -554,7 +586,7 @@ class TestNetting(NettingCommon):
             [{"amount_residual": 0}, {"amount_residual": 0}, {"amount_residual": 0}],
         )
 
-    def test_payment_edit_keeps_netting_lines(self):
+    def test_payment_synchronized_field_write_refused(self):
         invoice = self._create_invoice("in_invoice", 1000)
         customer_invoice = self._create_invoice("out_invoice", 300)
         order = self._create_order(
@@ -562,15 +594,16 @@ class TestNetting(NettingCommon):
         )
         self._upload(order)
         payment = order.payment_ids
-        payment.move_id.button_draft()
         move_lines = payment.move_id.line_ids
-        payment.payment_reference = "Edited"
+        with self.assertRaisesRegex(UserError, "nets several"):
+            payment.payment_reference = "Edited"
+        payment.move_id.button_draft()
+        with self.assertRaisesRegex(UserError, "nets several"):
+            payment.amount = 500
         self.assertEqual(payment.move_id.line_ids, move_lines)
-        self.assertRecordValues(
-            payment.move_id.line_ids.sorted("balance"),
-            [
-                {"account_id": self.outstanding_account.id, "balance": -700},
-                {"account_id": self.receivable_account.id, "balance": -300},
-                {"account_id": self.payable_account.id, "balance": 1000},
-            ],
-        )
+
+    def test_netting_requires_group_lines(self):
+        with self.assertRaisesRegex(ValidationError, "group"):
+            self.netting_mode.group_lines = False
+        with self.assertRaisesRegex(ValidationError, "group"):
+            self.netting_mode.copy({"name": "Ungrouped", "group_lines": False})

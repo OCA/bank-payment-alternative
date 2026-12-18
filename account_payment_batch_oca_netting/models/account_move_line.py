@@ -14,6 +14,7 @@ class AccountMoveLine(models.Model):
         supplier_invoice_lines = self.filtered(
             lambda line: line.move_id.move_type == "in_invoice"
         )
+        # vendor bills first: the netted lines then take their bank account
         return super(
             AccountMoveLine, supplier_invoice_lines
         ).create_payment_line_from_move_line(payment_order) | super(

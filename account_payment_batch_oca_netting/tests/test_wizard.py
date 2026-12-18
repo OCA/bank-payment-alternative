@@ -10,12 +10,12 @@ from odoo import fields
 from odoo.exceptions import ValidationError
 from odoo.tests import tagged
 
-from .common import NettingCommon
+from .common import NettingAccountantCommon
 
 
 @freeze_time("2026-01-15 12:00:00")
 @tagged("-at_install", "post_install")
-class TestNettingWizard(NettingCommon):
+class TestNettingWizard(NettingAccountantCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -38,10 +38,12 @@ class TestNettingWizard(NettingCommon):
         return wizard
 
     def _create_inbound_payment(self):
-        journal = self.env["account.journal"].create(
-            {"name": "Other bank", "type": "bank", "code": "OBNK"}
+        journal = (
+            self.env["account.journal"]
+            .sudo()
+            .create({"name": "Other bank", "type": "bank", "code": "OBNK"})
         )
-        journal.inbound_payment_method_line_ids.payment_account_id = self.env[
+        journal.inbound_payment_method_line_ids.payment_account_id = journal.env[
             "account.account"
         ].create(
             {
@@ -210,6 +212,7 @@ class TestNettingWizard(NettingCommon):
                 "name": "Direct debit",
                 "journal_id": self.company_data["default_journal_bank"].id,
                 "payment_method_id": method.id,
+                "group_lines": True,
             }
         )
         with self.assertRaisesRegex(ValidationError, "outbound"):

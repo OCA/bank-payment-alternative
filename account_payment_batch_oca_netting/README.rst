@@ -49,7 +49,9 @@ Configuration
 =============
 
 On an outbound payment method line used for payment orders, check
-**Netting**. Payment method lines without this option keep the standard
+**Group Transactions in Payment Orders** and **Netting**: without
+grouping, a negative line would always be alone in its transfer and
+refused. Payment method lines without **Netting** keep the standard
 behaviour.
 
 An order on a netting payment method line becomes a netting order when
@@ -88,11 +90,19 @@ not proposed.
 A line that does not come from a vendor bill takes the bank account of a
 vendor bill line of the same partner in the order, so that it falls into
 the same transfer group; without such a line, the partner's first bank
-account.
+account. On confirmation, a negative line takes the bank account of the
+positive lines of the same partner and currency when they all use the
+same one, so that a receivable added before the vendor bills still falls
+into their transfer group. When they use several bank accounts, the bank
+account chosen on the negative line is kept.
 
 On confirmation, the order is refused if the net amount of a transfer
 group is negative, even when the partner's total over all its bank
-accounts is positive.
+accounts is positive: check the bank account of its negative lines.
+
+The payment of a netting transfer group cannot be edited (amount, date,
+partner, bank account, reference...): its entry has one counterpart line
+per payment line. Cancel the order and set it back to draft instead.
 
 A negative line must be linked to a debit journal item of its partner,
 not on a liquidity account of the bank journal, and the lines of the
@@ -114,6 +124,24 @@ Limits:
 - The module does not check the legal conditions of netting (insolvency
   proceedings, public creditors, consumers, ...): the accountant remains
   responsible for the receivables they net.
+
+Known issues / Roadmap
+======================
+
+- Netting is supported on outbound payment orders only. Inbound orders
+  (direct debit, bills of exchange) would mostly reuse the outbound code
+  with flipped signs, with four complications:
+
+  - on upload, SEPA direct debit updates the last debit date and expires
+    the one-off mandates of every line, net-zero groups included: a
+    one-off mandate would be used without any debit;
+  - a mandate is required on every direct debit line, payable lines
+    included, and the mandate is a grouping key: an invoice mandate
+    different from the partner's default one prevents netting;
+  - the "no debit before maturity" option refuses vendor bills not yet
+    due;
+  - on an accepted bill of exchange, the paper amount differs from the
+    netted amount.
 
 Bug Tracker
 ===========

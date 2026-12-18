@@ -9,17 +9,17 @@ from freezegun import freeze_time
 from odoo.exceptions import UserError
 from odoo.tests import tagged
 
-from .common import NettingCommon
+from .common import NettingAccountantCommon
 
 
 @freeze_time("2026-01-15 12:00:00")
 @tagged("-at_install", "post_install")
-class TestNetZero(NettingCommon):
+class TestNetZero(NettingAccountantCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
         cls.other_partner = cls.env["res.partner"].create({"name": "Other Partner"})
-        cls.env["res.partner.bank"].create(
+        cls.env["res.partner.bank"].sudo().create(
             {
                 "acc_number": "FR7600004",
                 "partner_id": cls.other_partner.id,

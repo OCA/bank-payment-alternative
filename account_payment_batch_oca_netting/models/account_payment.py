@@ -3,6 +3,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
 from odoo import models
+from odoo.exceptions import UserError
 
 
 class AccountPayment(models.Model):
@@ -34,8 +35,22 @@ class AccountPayment(models.Model):
         ]
 
     def _synchronize_to_moves(self, changed_fields):
-        payments = self.filtered(lambda pay: not pay._is_netting())
-        return super(AccountPayment, payments)._synchronize_to_moves(changed_fields)
+        synchronized_fields = set(changed_fields) & set(
+            self._get_trigger_fields_to_synchronize()
+        )
+        netting_payments = self.filtered(lambda pay: pay._is_netting())
+        if synchronized_fields and netting_payments:
+            raise UserError(
+                self.env._(
+                    "Payment %(name)s nets several journal items of payment "
+                    "order %(order)s: its fields %(fields)s can't be changed. "
+                    "Cancel the payment order and set it back to draft instead.",
+                    name=netting_payments[0].display_name,
+                    order=netting_payments[0].payment_order_id.name,
+                    fields=", ".join(sorted(synchronized_fields)),
+                )
+            )
+        return super()._synchronize_to_moves(changed_fields)
 
     def _reconcile_payment_lines(self):
         if not self._is_netting():

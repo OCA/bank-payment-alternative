@@ -2,7 +2,7 @@
 # @author Guillaume MASSON <guillaume.masson@akretion.com>
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
-from odoo import Command, _, api, fields, models
+from odoo import Command, api, fields, models
 from odoo.exceptions import ValidationError
 
 
@@ -54,6 +54,21 @@ class AccountPaymentLine(models.Model):
             supplier_invoice_lines.partner_bank_id[:1] or self.partner_id.bank_ids[:1]
         )
 
+    def _align_netting_partner_bank(self):
+        negative_lines = self._filter_negative()
+        positive_lines = self - negative_lines
+        for negative_line in negative_lines:
+            partner_banks = {
+                line.partner_bank_id
+                for line in positive_lines
+                if line.partner_id == negative_line.partner_id
+                and line.currency_id == negative_line.currency_id
+            }
+            if len(partner_banks) == 1:
+                partner_bank = partner_banks.pop()
+                if partner_bank:
+                    negative_line.partner_bank_id = partner_bank
+
     @api.constrains("amount_currency", "move_line_id", "order_id")
     def _check_netting_line(self):
         for line in self:
@@ -72,7 +87,7 @@ class AccountPaymentLine(models.Model):
                 != line.partner_id.commercial_partner_id
             ):
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "Payment line %(name)s is negative: it must be linked "
                         "to a debit journal item of its partner.",
                         name=line.name,
@@ -81,7 +96,7 @@ class AccountPaymentLine(models.Model):
             journal = order.journal_id
             if move_line.account_id in order._get_liquidity_accounts():
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "Payment line %(name)s can't net journal item "
                         "%(move_line)s: its account is a liquidity account of "
                         "journal %(journal)s.",
@@ -102,7 +117,7 @@ class AccountPaymentLine(models.Model):
                 > 0
             ):
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "On payment line %(name)s, the netted amount "
                         "%(amount).2f exceeds the residual %(residual).2f "
                         "of journal item %(move_line)s.",
@@ -167,7 +182,7 @@ class AccountPaymentLine(models.Model):
             and self._filter_negative()
         ):
             errors.append(
-                _(
+                self.env._(
                     "Payment line %(name)s has a structured reference: "
                     "it can't be netted.",
                     name=self.name,

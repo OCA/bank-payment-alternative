@@ -4,7 +4,7 @@
 
 from collections import defaultdict
 
-from odoo import _, api, fields, models
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 
@@ -44,6 +44,8 @@ class AccountPaymentOrder(models.Model):
             order.netting = (
                 order.payment_method_line_id.netting and order.has_negative_line
             )
+            if order.netting:
+                order.payment_line_ids._align_netting_partner_bank()
         return super().draft2open()
 
     def cancel2draft(self):
@@ -86,9 +88,10 @@ class AccountPaymentOrder(models.Model):
         if net_sign < 0:
             payline = paydict["paylines"][0]
             raise UserError(
-                _(
+                self.env._(
                     "The net amount for partner '%(partner)s' and bank account "
-                    "'%(bank_account)s' is negative (%(amount).2f).",
+                    "'%(bank_account)s' is negative (%(amount).2f). "
+                    "Check the bank account of its negative lines.",
                     partner=payline.partner_id.name,
                     bank_account=payline.partner_bank_id.display_name or "-",
                     amount=paydict["total"],
