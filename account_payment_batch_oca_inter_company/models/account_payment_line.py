@@ -1,7 +1,7 @@
 # Copyright 2022 Akretion France (https://www.akretion.com)
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
-from odoo import Command, _, models
+from odoo import Command, models
 
 
 class AccountPaymentLine(models.Model):
@@ -119,7 +119,7 @@ class AccountPaymentLine(models.Model):
         if not self:
             return
         self.order_id.message_post(
-            body=_(
+            body=self.env._(
                 "Inter-company entry %(move)s of the company %(company_name)s:"
                 " no single posted linked entry is open for %(communications)s."
                 " Left unreconciled.",

@@ -1,7 +1,7 @@
 # Copyright 2022 Akretion France (https://www.akretion.com)
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
-from odoo import _, fields, models
+from odoo import fields, models
 from odoo.exceptions import UserError
 
 
@@ -58,7 +58,7 @@ class AccountPayment(models.Model):
         )
         if not bank_journal:
             raise UserError(
-                _(
+                self.env._(
                     "No bank journal found for the bank account"
                     " %(account_number)s in the company %(company_name)s",
                     account_number=self.partner_bank_id.sanitized_acc_number,
@@ -84,7 +84,7 @@ class AccountPayment(models.Model):
             )
         if not account:
             raise UserError(
-                _(
+                self.env._(
                     "No outstanding account found on the bank journal %(journal)s"
                     " of the company %(company_name)s.",
                     journal=bank_journal.display_name,
