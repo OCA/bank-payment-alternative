@@ -146,13 +146,16 @@ class AccountPaymentLine(models.Model):
 
     def _prepare_write_draft2open(self):
         vals = super()._prepare_write_draft2open()
-        order = self.order_id
-        if order.netting and self._netting_transfer_group()._filter_negative():
-            today = fields.Date.context_today(self)
-            order_date = (
-                order.date_prefered == "fixed" and order.date_scheduled or today
+        if not self.order_id.netting:
+            return vals
+        transfer_group = self._netting_transfer_group()
+        negative_lines = transfer_group._filter_negative()
+        positive_lines = transfer_group - negative_lines
+        if negative_lines and positive_lines:
+            vals["date"] = min(
+                super(AccountPaymentLine, line)._prepare_write_draft2open()["date"]
+                for line in positive_lines
             )
-            vals["date"] = max(today, order_date)
         return vals
 
     def _draft2open_payment_line_check(self):

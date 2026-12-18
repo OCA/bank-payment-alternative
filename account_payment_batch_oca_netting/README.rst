@@ -60,8 +60,13 @@ behaviour.
 
 In a netting order, payment lines are grouped without the account of
 their journal items. The lines of a transfer group with a negative line
-take the date of the order: the scheduled date if the order uses a fixed
-date, today otherwise. The other transfer groups keep the standard date.
+take one date: the scheduled date if the order uses a fixed date, the
+earliest due date of its positive lines if it uses due dates, today
+otherwise; never a past date. The other transfer groups keep the
+standard date. On a netting payment method line, confirming an order
+that uses due dates and has a negative line opens a dialog recalling
+that netted transfers are paid at the earliest due date of their vendor
+bills.
 
 Usage
 =====

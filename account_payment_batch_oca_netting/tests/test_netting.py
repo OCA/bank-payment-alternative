@@ -171,8 +171,12 @@ class TestNetting(NettingCommon):
         )
         order.date_prefered = "due"
         self._confirm(order)
-        self.assertRecordValues(order.payment_ids, [{"amount": 1300, "date": TODAY}])
-        self.assertRecordValues(order.payment_lot_ids, [{"date": TODAY}])
+        self.assertRecordValues(
+            order.payment_ids, [{"amount": 1300, "date": TODAY + timedelta(days=10)}]
+        )
+        self.assertRecordValues(
+            order.payment_lot_ids, [{"date": TODAY + timedelta(days=10)}]
+        )
 
     def test_flagged_method_line_without_negative_line(self):
         other_payable = self._create_other_payable()
@@ -238,9 +242,36 @@ class TestNetting(NettingCommon):
             order.payment_ids.sorted("amount"),
             [
                 {"amount": 400, "date": TODAY + timedelta(days=10)},
-                {"amount": 700, "date": TODAY},
+                {"amount": 700, "date": TODAY + timedelta(days=20)},
             ],
         )
+
+    def test_has_negative_line(self):
+        invoice = self._create_invoice("in_invoice", 1000)
+        order = self._create_order(self._open_line(invoice))
+        self.assertFalse(order.has_negative_line)
+        customer_invoice = self._create_invoice("out_invoice", 300)
+        self._open_line(customer_invoice).create_payment_line_from_move_line(order)
+        self.assertTrue(order.has_negative_line)
+
+    def test_due_mode_netted_group_never_in_past(self):
+        overdue_invoice = self._create_invoice(
+            "in_invoice", 1000, date_due=TODAY - timedelta(days=10)
+        )
+        later_invoice = self._create_invoice(
+            "in_invoice", 500, date_due=TODAY + timedelta(days=20)
+        )
+        customer_invoice = self._create_invoice(
+            "out_invoice", 300, date_due=TODAY - timedelta(days=30)
+        )
+        order = self._create_order(
+            self._open_line(overdue_invoice)
+            | self._open_line(later_invoice)
+            | self._open_line(customer_invoice)
+        )
+        order.date_prefered = "due"
+        self._confirm(order)
+        self.assertRecordValues(order.payment_ids, [{"amount": 1200, "date": TODAY}])
 
     def test_method_line_unflagged_after_confirm(self):
         invoice = self._create_invoice("in_invoice", 1000)

@@ -24,17 +24,25 @@ class AccountPaymentOrder(models.Model):
         readonly=True,
     )
     netting_move_count = fields.Integer(compute="_compute_netting_move_count")
+    has_negative_line = fields.Boolean(compute="_compute_has_negative_line")
+    payment_method_line_netting = fields.Boolean(
+        related="payment_method_line_id.netting"
+    )
 
     @api.depends("netting_move_ids")
     def _compute_netting_move_count(self):
         for order in self:
             order.netting_move_count = len(order.netting_move_ids)
 
+    @api.depends("payment_line_ids.amount_currency", "payment_line_ids.currency_id")
+    def _compute_has_negative_line(self):
+        for order in self:
+            order.has_negative_line = bool(order.payment_line_ids._filter_negative())
+
     def draft2open(self):
         for order in self:
-            order.netting = bool(
-                order.payment_method_line_id.netting
-                and order.payment_line_ids._filter_negative()
+            order.netting = (
+                order.payment_method_line_id.netting and order.has_negative_line
             )
         return super().draft2open()
 
