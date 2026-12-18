@@ -2,7 +2,7 @@
 # @author Guillaume MASSON <guillaume.masson@akretion.com>
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
-from odoo import _, fields, models
+from odoo import fields, models
 from odoo.exceptions import UserError
 
 
@@ -38,7 +38,7 @@ class ResCompany(models.Model):
         self.ensure_one()
         if not self.interco_dividend_payable_account_id:
             raise UserError(
-                _(
+                self.env._(
                     "The inter-company dividend payable account is not set"
                     " on the company %(company_name)s.",
                     company_name=self.name,
@@ -50,7 +50,7 @@ class ResCompany(models.Model):
         self.ensure_one()
         if not self.interco_netting_journal_id:
             raise UserError(
-                _(
+                self.env._(
                     "The inter-company netting journal is not set"
                     " on the company %(company_name)s.",
                     company_name=self.name,
