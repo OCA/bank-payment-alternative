@@ -3,7 +3,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
 from odoo import Command
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import new_test_user, tagged
 
 from odoo.addons.account_invoice_inter_company.tests.test_inter_company_invoice import (
@@ -638,6 +638,11 @@ class TestInterCompanyNetting(NettingCommon, TestAccountInvoiceInterCompanyBase)
         self.assertEqual(mirror.company_id, self.company_a)
         self.assertEqual(mirror.state, "posted")
         self.assertEqual(customer_invoice_a.amount_residual, 0.0)
+        mirror.invalidate_recordset()
+        with self.assertRaises(AccessError):
+            mirror.with_user(paying_company_user).with_context(
+                allowed_company_ids=[self.company_b.id]
+            ).read(["name"])
 
         order_as_user.action_cancel()
 
