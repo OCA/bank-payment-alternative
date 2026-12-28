@@ -50,8 +50,8 @@ The receiving company is the company whose partner is the payment
 partner. Its bank journal is found from the bank account of the payment.
 No company found: no mirror entry.
 
-Single currency only: the mirror entry books the amount of the payment
-line in the receiving company's currency, without conversion.
+Single currency only: the upload is refused if the currency of the
+payment is not the currency of the receiving company.
 
 **Table of contents**
 
@@ -68,6 +68,25 @@ The outstanding account of the mirror entry is the outstanding receipts
 (or payments) account of the first incoming (or outgoing) payment method
 of that bank journal which has one; otherwise the outstanding receipts
 (or payments) account of the chart of accounts.
+
+In Odoo 18.0, the outstanding account of a payment method is optional.
+This module still needs one in the receiving company: the upload is
+refused if none is found. The company of the payment order does not need
+one.
+
+Known issues / Roadmap
+======================
+
+The mirror entry is a journal entry, not a payment. The linked invoice
+is therefore *Paid* in the receiving company as soon as the payment
+order is uploaded, while the invoice of the payment order stays *In
+Payment* until its payment is matched with the bank statement.
+
+The gap is wider when the payment order is uploaded in advance, for
+example with payments at the due date of the invoices: the mirror entry
+is posted at upload, with the date of the payment. For a payment due in
+two months, the linked invoice is already reconciled and *Paid* today in
+the receiving company.
 
 Bug Tracker
 ===========

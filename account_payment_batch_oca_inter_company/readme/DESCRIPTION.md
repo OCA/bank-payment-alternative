@@ -20,5 +20,5 @@ The receiving company is the company whose partner is the payment
 partner. Its bank journal is found from the bank account of the payment.
 No company found: no mirror entry.
 
-Single currency only: the mirror entry books the amount of the payment
-line in the receiving company's currency, without conversion.
+Single currency only: the upload is refused if the currency of the
+payment is not the currency of the receiving company.
