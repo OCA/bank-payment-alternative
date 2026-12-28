@@ -120,6 +120,19 @@ class TestAccountPaymentOrderInterCompany(TestAccountInvoiceInterCompanyBase):
             }
         )
 
+    def _create_foreign_currency(self):
+        return self.env["res.currency"].create(
+            {
+                "name": "XIC",
+                "symbol": "XIC",
+                "rate_ids": [
+                    Command.create(
+                        {"name": "2026-01-01", "rate": 2.0, "company_id": False}
+                    )
+                ],
+            }
+        )
+
     def _create_intercompany_supplier_invoice(self):
         self.invoice_company_a.with_user(self.user_company_a).action_post()
         return self.account_move_obj.with_user(self.user_company_b).search(
@@ -565,6 +578,35 @@ class TestAccountPaymentOrderInterCompany(TestAccountInvoiceInterCompanyBase):
         invoice_company_b = self._create_intercompany_supplier_invoice()
         with self.assertRaisesRegex(UserError, "No bank journal"):
             self._pay_invoice(invoice_company_b, self.payment_mode_company_b)
+
+    def test_payment_not_in_currency_of_receiving_company_refused(self):
+        self.invoice_company_b.currency_id = self._create_foreign_currency()
+        invoice_company_a = self._create_intercompany_customer_invoice()
+        payment_order = self._create_payment_order(
+            self.invoice_company_b, self.payment_mode_company_b
+        )
+        payment_order.draft2open()
+        payment_order.open2generated()
+        with self.assertRaisesRegex(UserError, "XIC"):
+            payment_order.generated2uploaded()
+        self.assertFalse(payment_order.payment_ids.auto_move_id)
+        self.assertEqual(invoice_company_a.amount_residual, 450.0)
+
+    def test_payment_in_currency_of_receiving_company_only(self):
+        self.invoice_company_a.sudo().unlink()
+        foreign_currency = self._create_foreign_currency()
+        self.company_a.currency_id = foreign_currency
+        self.invoice_company_b.currency_id = foreign_currency
+        invoice_company_a = self._create_intercompany_customer_invoice()
+        payment_order = self._pay_invoice(
+            self.invoice_company_b, self.payment_mode_company_b
+        )
+        self._assert_reconciled(self.invoice_company_b)
+        self._assert_reconciled(invoice_company_a)
+        outstanding_line = payment_order.payment_ids.auto_move_id.line_ids.filtered(
+            lambda line: line.account_id == self.outstanding_account_company_a
+        )
+        self.assertEqual(outstanding_line.debit, 450.0)
 
     def test_partner_without_company(self):
         supplier = self.env["res.partner"].create({"name": "External supplier"})
