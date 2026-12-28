@@ -38,9 +38,26 @@ class AccountPayment(models.Model):
             dest_company = payment.payment_line_ids._get_inter_company()
             if not dest_company:
                 continue
+            payment._check_inter_company_currency(dest_company)
             dest_payment = payment.sudo().with_company(dest_company)
             bank_journal = dest_payment._get_inter_company_bank_journal(dest_company)
             payment.auto_move_id = dest_payment._create_inter_company_move(bank_journal)
+
+    def _check_inter_company_currency(self, dest_company):
+        self.ensure_one()
+        if self.currency_id != dest_company.currency_id:
+            raise UserError(
+                self.env._(
+                    "The payment %(payment)s is in %(payment_currency)s, but the"
+                    " currency of the company %(company_name)s is"
+                    " %(company_currency)s: its inter-company entry cannot be"
+                    " booked.",
+                    payment=self.memo,
+                    payment_currency=self.currency_id.name,
+                    company_name=dest_company.name,
+                    company_currency=dest_company.currency_id.name,
+                )
+            )
 
     def _get_inter_company_bank_journal(self, dest_company):
         self.ensure_one()
