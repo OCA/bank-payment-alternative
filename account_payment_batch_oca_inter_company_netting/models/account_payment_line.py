@@ -3,6 +3,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
 from odoo import models
+from odoo.exceptions import UserError
 
 
 class AccountPaymentLine(models.Model):
@@ -66,6 +67,21 @@ class AccountPaymentLine(models.Model):
             )
         return vals
 
+    def _check_inter_company_currency(self, dest_company):
+        if self.currency_id != dest_company.currency_id:
+            raise UserError(
+                self.env._(
+                    "The netted payment lines %(payment_lines)s are in"
+                    " %(currency)s, but the currency of the company"
+                    " %(company_name)s is %(company_currency)s: their"
+                    " inter-company entry cannot be booked.",
+                    payment_lines=", ".join(self.mapped("name")),
+                    currency=self.currency_id.name,
+                    company_name=dest_company.name,
+                    company_currency=dest_company.currency_id.name,
+                )
+            )
+
     def _prepare_net_zero_mirror_move_vals(self, netting_move, dest_company):
         return {
             "move_type": "entry",
@@ -79,6 +95,7 @@ class AccountPaymentLine(models.Model):
         dest_company = self._get_inter_company()
         if not dest_company:
             return self.env["account.move"].browse()
+        self._check_inter_company_currency(dest_company)
         return (
             self.sudo()
             .with_company(dest_company)
