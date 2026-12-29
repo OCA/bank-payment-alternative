@@ -505,6 +505,39 @@ class TestInterCompanyNetting(NettingCommon, TestAccountInvoiceInterCompanyBase)
         with self.assertRaisesRegex(UserError, "netting journal is not set"):
             order.generated2uploaded()
 
+    def test_net_zero_not_in_currency_of_receiving_company_refused(self):
+        self.invoice_company_a.sudo().unlink()
+        self.company_a.sudo().currency_id = (
+            self.env["res.currency"]
+            .sudo()
+            .create(
+                {
+                    "name": "XIC",
+                    "symbol": "XIC",
+                    "rate_ids": [
+                        Command.create(
+                            {"name": "2026-01-01", "rate": 2.0, "company_id": False}
+                        )
+                    ],
+                }
+            )
+        )
+        supplier_invoice = self._post_invoice(
+            self.company_b,
+            self.partner_company_a,
+            self.purchases_journal_company_b,
+            "in_invoice",
+            300.0,
+        )
+        customer_invoice = self._post_customer_invoice_company_b(300.0)
+        order = self._create_order(self._open_line(supplier_invoice | customer_invoice))
+        order.draft2open()
+        self.assertFalse(order.payment_ids)
+        order.open2generated()
+
+        with self.assertRaisesRegex(UserError, "XIC"):
+            order.generated2uploaded()
+
     def test_net_zero_mirror_of_dividend(self):
         candidate = self._post_dividend_payable(300.0, self.partner_company_b)
         supplier_invoice_b = self._get_linked_invoice(
